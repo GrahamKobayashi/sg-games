@@ -2,6 +2,20 @@
   "schema": 1,
   "updated": "2026-12-18",
   "note": "controls: keyboard/mouse/touch。全作がスマホ縦画面とPC横画面に対応。artifact は現在オーナーのみ閲覧可。",
+  "categories": [
+    {
+      "id": "pursuit",
+      "label": "本気版",
+      "description": "元にした作品を本気で追求した、作り込んだ重めの版（3D・数百KB）",
+      "order": 1
+    },
+    {
+      "id": "standard",
+      "label": "気軽に遊べる作品",
+      "description": "軽く動いて、手軽に遊べる作品",
+      "order": 2
+    }
+  ],
   "games": [
     {
       "folder": "tomori",
@@ -17,6 +31,7 @@
       "entry": "games/tomori/index.html",
       "artifact": "https://claude.ai/artifact/NAGgUEoTQDgDBWxvksN2Zz",
       "kind": "standard",
+      "category": "standard",
       "order": 1,
       "updated": "2026-12-05",
       "size_bytes": 52248,
@@ -35,6 +50,7 @@
       "entry": "games/tsukuroi/index.html",
       "artifact": "https://claude.ai/artifact/Vd66DLsFQBunwmWm9vCoK2",
       "kind": "standard",
+      "category": "standard",
       "order": 2,
       "updated": "2026-12-06",
       "size_bytes": 46098,
@@ -53,6 +69,7 @@
       "entry": "games/hyakki/index.html",
       "artifact": "https://claude.ai/artifact/UvEc4m2p5AJiUDwqYy6EdW",
       "kind": "standard",
+      "category": "standard",
       "order": 3,
       "updated": "2026-12-06",
       "size_bytes": 122979,
@@ -72,6 +89,7 @@
       "entry": "games/shiosai/index.html",
       "artifact": "https://claude.ai/artifact/PnVVogStdxxfNMwoaNvE8g",
       "kind": "standard",
+      "category": "standard",
       "order": 4,
       "updated": "2026-12-06",
       "size_bytes": 92222,
@@ -91,6 +109,7 @@
       "entry": "games/kagefumi/index.html",
       "artifact": "https://claude.ai/artifact/3jNndbAqRKh7SLGKextxxp",
       "kind": "standard",
+      "category": "standard",
       "order": 5,
       "updated": "2026-12-06",
       "size_bytes": 119941,
@@ -110,6 +129,7 @@
       "entry": "games/kazami/index.html",
       "artifact": "https://claude.ai/artifact/UoVQqQrFAn1NfBqN3RdX1D",
       "kind": "standard",
+      "category": "standard",
       "order": 6,
       "updated": "2026-12-06",
       "size_bytes": 106291,
@@ -129,6 +149,7 @@
       "entry": "games/kasen/index.html",
       "artifact": "https://claude.ai/artifact/5aJnGAaUrNxZS9xw546wp9",
       "kind": "standard",
+      "category": "standard",
       "order": 7,
       "updated": "2026-12-13",
       "size_bytes": 181371,
@@ -148,6 +169,7 @@
       "entry": "games/haiiki/index.html",
       "artifact": "https://claude.ai/artifact/3gX4UrxqHb9hkDM1bjXUgF",
       "kind": "standard",
+      "category": "standard",
       "order": 8,
       "updated": "2026-12-13",
       "size_bytes": 311478,
@@ -173,6 +195,7 @@
       "entry": "games/kenbu/index.html",
       "artifact": "https://claude.ai/artifact/7RrCCoeni4as3NMHArnZNh",
       "kind": "standard",
+      "category": "standard",
       "order": 9,
       "updated": "2026-12-13",
       "size_bytes": 106485,
@@ -192,6 +215,7 @@
       "entry": "games/negaeri/index.html",
       "artifact": "https://claude.ai/artifact/N9aVFLCJN5VtJMK4d5q4Af",
       "kind": "standard",
+      "category": "standard",
       "order": 10,
       "updated": "2026-12-11",
       "size_bytes": 89794,
@@ -211,6 +235,7 @@
       "entry": "games/oumagatsuji/index.html",
       "artifact": "https://claude.ai/artifact/VHYwtzKzwcswWXww6jwoVE",
       "kind": "standard",
+      "category": "standard",
       "order": 11,
       "updated": "2026-12-11",
       "size_bytes": 56613,
@@ -229,6 +254,7 @@
       "entry": "games/katsugiya/index.html",
       "artifact": "https://claude.ai/artifact/FKwFtAvkf49PgRBwPbtsNB",
       "kind": "standard",
+      "category": "standard",
       "order": 12,
       "updated": "2026-12-11",
       "size_bytes": 46994,
@@ -247,6 +273,7 @@
       "entry": "games/fukubukuro/index.html",
       "artifact": "https://claude.ai/artifact/KHQQ7cdERmdoD7empEibZ4",
       "kind": "standard",
+      "category": "standard",
       "order": 13,
       "updated": "2026-12-13",
       "size_bytes": 50943,
@@ -265,6 +292,7 @@
       "entry": "games/sekisho/index.html",
       "artifact": "https://claude.ai/artifact/TJTX1dHGkxJehTjJUL8Pcg",
       "kind": "standard",
+      "category": "standard",
       "order": 14,
       "updated": "2026-12-11",
       "size_bytes": 70129,
@@ -283,10 +311,14 @@
       "entry": "games/dantai/index.html",
       "artifact": "https://claude.ai/artifact/EQ9G4UKxjVGpRVQMH91SrH",
       "kind": "standard",
+      "category": "standard",
       "order": 15,
       "updated": "2026-12-16",
       "size_bytes": 56864,
-      "thumb": "games/dantai/thumb.png"
+      "thumb": "games/dantai/thumb.png",
+      "related": [
+        "juza"
+      ]
     },
     {
       "folder": "rakujo",
@@ -301,6 +333,7 @@
       "entry": "games/rakujo/index.html",
       "artifact": "https://claude.ai/artifact/HQ3nPSN2zBz9PSW8dvqRZY",
       "kind": "standard",
+      "category": "standard",
       "order": 16,
       "updated": "2026-12-16",
       "size_bytes": 43845,
@@ -320,6 +353,7 @@
       "entry": "games/yotaka/index.html",
       "artifact": "https://claude.ai/artifact/9JdEYAzRXcguiATHpKVRnu",
       "kind": "standard",
+      "category": "standard",
       "order": 17,
       "updated": "2026-12-16",
       "size_bytes": 47737,
@@ -339,6 +373,7 @@
       "entry": "games/tekki/index.html",
       "artifact": "https://claude.ai/artifact/8BHi5XkVRbZ64UxmqsXSr5",
       "kind": "standard",
+      "category": "standard",
       "order": 18,
       "updated": "2026-12-16",
       "size_bytes": 45016,
@@ -357,6 +392,7 @@
       "entry": "games/hayate/index.html",
       "artifact": "https://claude.ai/artifact/TkwTVP6eu955Bgf3PqQuTs",
       "kind": "standard",
+      "category": "standard",
       "order": 19,
       "updated": "2026-12-16",
       "size_bytes": 44586,
@@ -375,10 +411,14 @@
       "entry": "games/houka/index.html",
       "artifact": "https://claude.ai/artifact/7heKuBfDsMLqnib57vvJxC",
       "kind": "standard",
+      "category": "standard",
       "order": 20,
       "updated": "2026-12-16",
       "size_bytes": 60823,
-      "thumb": "games/houka/thumb.png"
+      "thumb": "games/houka/thumb.png",
+      "related": [
+        "tsuisei"
+      ]
     },
     {
       "folder": "karakuri",
@@ -393,6 +433,7 @@
       "entry": "games/karakuri/index.html",
       "artifact": "https://claude.ai/artifact/ReUViGLqx6fsYX5vcFNFWe",
       "kind": "standard",
+      "category": "standard",
       "order": 21,
       "updated": "2026-12-16",
       "size_bytes": 42769,
@@ -412,6 +453,7 @@
       "entry": "games/nanayo/index.html",
       "artifact": "https://claude.ai/artifact/UxWvRLVNraUYNPcVnRSJND",
       "kind": "standard",
+      "category": "standard",
       "order": 22,
       "updated": "2026-12-16",
       "size_bytes": 51588,
@@ -431,6 +473,7 @@
       "entry": "games/tokoyo/index.html",
       "artifact": "https://claude.ai/artifact/HjRCr1ZWiGS5jQNs9d647e",
       "kind": "standard",
+      "category": "standard",
       "order": 23,
       "updated": "2026-12-16",
       "size_bytes": 59456,
@@ -450,10 +493,14 @@
       "entry": "games/tsuisei/index.html",
       "artifact": "https://claude.ai/artifact/4Km8SBrJ9HSRu5jCKzBkzr",
       "kind": "pursuit",
+      "category": "pursuit",
       "order": 24,
       "updated": "2026-12-18",
       "size_bytes": 766373,
-      "thumb": "games/tsuisei/thumb.png"
+      "thumb": "games/tsuisei/thumb.png",
+      "related": [
+        "houka"
+      ]
     },
     {
       "folder": "juza",
@@ -468,10 +515,14 @@
       "entry": "games/juza/index.html",
       "artifact": "https://claude.ai/artifact/Dp8neAgn2axS31dKREWt68",
       "kind": "pursuit",
+      "category": "pursuit",
       "order": 25,
       "updated": "2026-12-18",
       "size_bytes": 689745,
-      "thumb": "games/juza/thumb.png"
+      "thumb": "games/juza/thumb.png",
+      "related": [
+        "dantai"
+      ]
     }
   ]
 }

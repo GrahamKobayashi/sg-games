@@ -15,6 +15,10 @@ games/<フォルダ>/src/ など   ソースとビルド・テスト用スクリ
 - 全作がスマホ縦画面と PC 横画面の両方に対応しています。iframe で埋め込む場合は `allow="fullscreen; autoplay"` を付けてください。
 - 灰域 HAIIKI には一人称版 `games/haiiki/fps.html` もあります（`games.json` の `extra_entries`）。
 
+## 表示グループ
+
+`games.json` の `categories` に従って、**本気版**と**気軽に遊べる作品**を分けて表示してください（本気版が先）。本気版は今のところ墜星 TSUISEI と銃座 JUZA の2作です。
+
 ## games.json の項目
 
 | 項目 | 内容 |
@@ -25,7 +29,9 @@ games/<フォルダ>/src/ など   ソースとビルド・テスト用スクリ
 | `controls` | `keyboard` / `mouse` / `touch` |
 | `entry` | 本体へのパス |
 | `artifact` | claude.ai 上の公開版（現在はオーナーのみ閲覧可） |
-| `kind` | `standard`（通常作）/ `pursuit`（元作を本気で追求した重めの版） |
+| `category` | 表示グループ。`pursuit`（本気版）/ `standard`（気軽に遊べる作品）。表示名と並び順はトップの `categories` |
+| `kind` | `category` と同じ値（旧項目・互換用） |
+| `related` | 同じ元作から作った、もう一方の版のフォルダ（例: 弾帯 ↔ 銃座） |
 | `order` | 制作順 |
 | `updated` | 最終更新日（JST） |
 | `size_bytes` | `index.html` のサイズ |
