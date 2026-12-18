@@ -29,6 +29,7 @@ games/<フォルダ>/src/ など   ソースとビルド・テスト用スクリ
 | `order` | 制作順 |
 | `updated` | 最終更新日（JST） |
 | `size_bytes` | `index.html` のサイズ |
+| `thumb` | サムネイル（1200×630 PNG、タイトル画面） |
 
 ## ビルド
 

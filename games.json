@@ -19,7 +19,8 @@
       "kind": "standard",
       "order": 1,
       "updated": "2026-12-05",
-      "size_bytes": 52248
+      "size_bytes": 52248,
+      "thumb": "games/tomori/thumb.png"
     },
     {
       "folder": "tsukuroi",
@@ -36,7 +37,8 @@
       "kind": "standard",
       "order": 2,
       "updated": "2026-12-06",
-      "size_bytes": 46098
+      "size_bytes": 46098,
+      "thumb": "games/tsukuroi/thumb.png"
     },
     {
       "folder": "hyakki",
@@ -53,7 +55,8 @@
       "kind": "standard",
       "order": 3,
       "updated": "2026-12-06",
-      "size_bytes": 122979
+      "size_bytes": 122979,
+      "thumb": "games/hyakki/thumb.png"
     },
     {
       "folder": "shiosai",
@@ -71,7 +74,8 @@
       "kind": "standard",
       "order": 4,
       "updated": "2026-12-06",
-      "size_bytes": 92222
+      "size_bytes": 92222,
+      "thumb": "games/shiosai/thumb.png"
     },
     {
       "folder": "kagefumi",
@@ -89,7 +93,8 @@
       "kind": "standard",
       "order": 5,
       "updated": "2026-12-06",
-      "size_bytes": 119941
+      "size_bytes": 119941,
+      "thumb": "games/kagefumi/thumb.png"
     },
     {
       "folder": "kazami",
@@ -107,7 +112,8 @@
       "kind": "standard",
       "order": 6,
       "updated": "2026-12-06",
-      "size_bytes": 106291
+      "size_bytes": 106291,
+      "thumb": "games/kazami/thumb.png"
     },
     {
       "folder": "kasen",
@@ -125,7 +131,8 @@
       "kind": "standard",
       "order": 7,
       "updated": "2026-12-13",
-      "size_bytes": 181371
+      "size_bytes": 181371,
+      "thumb": "games/kasen/thumb.png"
     },
     {
       "folder": "haiiki",
@@ -144,6 +151,7 @@
       "order": 8,
       "updated": "2026-12-13",
       "size_bytes": 311478,
+      "thumb": "games/haiiki/thumb.png",
       "extra_entries": [
         {
           "label": "一人称版",
@@ -167,7 +175,8 @@
       "kind": "standard",
       "order": 9,
       "updated": "2026-12-13",
-      "size_bytes": 106485
+      "size_bytes": 106485,
+      "thumb": "games/kenbu/thumb.png"
     },
     {
       "folder": "negaeri",
@@ -185,7 +194,8 @@
       "kind": "standard",
       "order": 10,
       "updated": "2026-12-11",
-      "size_bytes": 89794
+      "size_bytes": 89794,
+      "thumb": "games/negaeri/thumb.png"
     },
     {
       "folder": "oumagatsuji",
@@ -203,7 +213,8 @@
       "kind": "standard",
       "order": 11,
       "updated": "2026-12-11",
-      "size_bytes": 56613
+      "size_bytes": 56613,
+      "thumb": "games/oumagatsuji/thumb.png"
     },
     {
       "folder": "katsugiya",
@@ -220,7 +231,8 @@
       "kind": "standard",
       "order": 12,
       "updated": "2026-12-11",
-      "size_bytes": 46994
+      "size_bytes": 46994,
+      "thumb": "games/katsugiya/thumb.png"
     },
     {
       "folder": "fukubukuro",
@@ -237,7 +249,8 @@
       "kind": "standard",
       "order": 13,
       "updated": "2026-12-13",
-      "size_bytes": 50943
+      "size_bytes": 50943,
+      "thumb": "games/fukubukuro/thumb.png"
     },
     {
       "folder": "sekisho",
@@ -254,7 +267,8 @@
       "kind": "standard",
       "order": 14,
       "updated": "2026-12-11",
-      "size_bytes": 70129
+      "size_bytes": 70129,
+      "thumb": "games/sekisho/thumb.png"
     },
     {
       "folder": "dantai",
@@ -271,7 +285,8 @@
       "kind": "standard",
       "order": 15,
       "updated": "2026-12-16",
-      "size_bytes": 56864
+      "size_bytes": 56864,
+      "thumb": "games/dantai/thumb.png"
     },
     {
       "folder": "rakujo",
@@ -288,7 +303,8 @@
       "kind": "standard",
       "order": 16,
       "updated": "2026-12-16",
-      "size_bytes": 43845
+      "size_bytes": 43845,
+      "thumb": "games/rakujo/thumb.png"
     },
     {
       "folder": "yotaka",
@@ -306,7 +322,8 @@
       "kind": "standard",
       "order": 17,
       "updated": "2026-12-16",
-      "size_bytes": 47737
+      "size_bytes": 47737,
+      "thumb": "games/yotaka/thumb.png"
     },
     {
       "folder": "tekki",
@@ -324,7 +341,8 @@
       "kind": "standard",
       "order": 18,
       "updated": "2026-12-16",
-      "size_bytes": 45016
+      "size_bytes": 45016,
+      "thumb": "games/tekki/thumb.png"
     },
     {
       "folder": "hayate",
@@ -341,7 +359,8 @@
       "kind": "standard",
       "order": 19,
       "updated": "2026-12-16",
-      "size_bytes": 44586
+      "size_bytes": 44586,
+      "thumb": "games/hayate/thumb.png"
     },
     {
       "folder": "houka",
@@ -358,7 +377,8 @@
       "kind": "standard",
       "order": 20,
       "updated": "2026-12-16",
-      "size_bytes": 60823
+      "size_bytes": 60823,
+      "thumb": "games/houka/thumb.png"
     },
     {
       "folder": "karakuri",
@@ -375,7 +395,8 @@
       "kind": "standard",
       "order": 21,
       "updated": "2026-12-16",
-      "size_bytes": 42769
+      "size_bytes": 42769,
+      "thumb": "games/karakuri/thumb.png"
     },
     {
       "folder": "nanayo",
@@ -393,7 +414,8 @@
       "kind": "standard",
       "order": 22,
       "updated": "2026-12-16",
-      "size_bytes": 51588
+      "size_bytes": 51588,
+      "thumb": "games/nanayo/thumb.png"
     },
     {
       "folder": "tokoyo",
@@ -411,7 +433,8 @@
       "kind": "standard",
       "order": 23,
       "updated": "2026-12-16",
-      "size_bytes": 59456
+      "size_bytes": 59456,
+      "thumb": "games/tokoyo/thumb.png"
     },
     {
       "folder": "tsuisei",
@@ -429,7 +452,8 @@
       "kind": "pursuit",
       "order": 24,
       "updated": "2026-12-18",
-      "size_bytes": 766373
+      "size_bytes": 766373,
+      "thumb": "games/tsuisei/thumb.png"
     },
     {
       "folder": "juza",
@@ -446,7 +470,8 @@
       "kind": "pursuit",
       "order": 25,
       "updated": "2026-12-18",
-      "size_bytes": 689745
+      "size_bytes": 689745,
+      "thumb": "games/juza/thumb.png"
     }
   ]
 }
