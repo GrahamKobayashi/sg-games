@@ -1,0 +1,17 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:1280,height:760}});const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto('file:///home/claude/haiiki/'+(process.env.F||'fps.html'));await p.waitForTimeout(1200);
+const ev=s=>p.evaluate(s);
+await ev('__hk.newSave();__hk.toHub("raid");document.getElementById("help").classList.remove("on")');
+await ev('__hk.launchRaid(false)');await p.waitForTimeout(800);
+await ev('for(const u of G.units)if(!u.isPlayer)u.alive=false;gAdd(G.player.kit.bagG||G.player.kit.pock,mkItem("bolt"))');
+await p.keyboard.press('Tab');await p.waitForTimeout(300);
+const pile=()=>ev('JSON.stringify(G.lootList.filter(l=>l.kind==="drop").map(l=>l.g.items.map(e=>e.it.id)))');
+const pos=sel=>ev(`(()=>{const its=[...document.querySelectorAll('#inv .it')].filter(e=>${sel});const e=its[its.length-1];if(!e)return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,e.textContent]})()`);
+let q=await pos("!e.closest('.ground')&&!e.closest('.slot')");console.log('X on',q[2]);await p.mouse.move(q[0],q[1]);await p.waitForTimeout(100);console.log('hover',await ev('INV.hover&&INV.hover.textContent'),await ev('MODE'));await p.keyboard.press('KeyX');await p.waitForTimeout(200);console.log(await pile());
+q=await pos("!e.closest('.ground')&&!e.closest('.slot')");console.log('mid on',q[2]);await p.mouse.move(q[0],q[1]);await p.mouse.down({button:'middle'});await p.mouse.up({button:'middle'});await p.waitForTimeout(200);console.log(await pile());
+q=await pos("e.closest('.ground')");console.log('mid ground',q[2]);await p.mouse.move(q[0],q[1]);await p.mouse.down({button:'middle'});await p.mouse.up({button:'middle'});await p.waitForTimeout(200);console.log(await pile());
+q=await pos("e.closest('.ground')");await p.mouse.move(q[0],q[1]);await p.waitForTimeout(100);console.log('hover',await ev('INV.hover&&INV.hover.textContent'),await ev('MODE'));await p.keyboard.press('KeyX');await p.waitForTimeout(200);console.log('X ground',await pile(),'inv still open',await ev('invOpen()'));
+await p.screenshot({path:'/tmp/qd.png'});
+console.log(errs.join('\n'));await b.close();

@@ -1,0 +1,10 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const [,,file,w,h,view]=process.argv;const mob=Math.min(+w,+h)<500;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const ctx=await b.newContext({viewport:{width:+w,height:+h},deviceScaleFactor:mob?2:1,hasTouch:mob,isMobile:mob});const p=await ctx.newPage();
+await p.goto('file:///home/claude/haiiki/'+file);await p.waitForTimeout(1500);
+await p.evaluate(`__hk.newSave();SV.map='${process.env.MAP||'port'}';__hk.toHub('gear');BOT.on=true;__hk.launchRaid(false);${view?`setView('${view}')`:''}`);await p.waitForTimeout(1500);
+const r=await p.evaluate(`new Promise(res=>{GLQ=${process.env.Q||1};resize();const T={render:0,fx:0,hud:0,upd:0,n:0};const wr=(name,k)=>{const o=window[name];window[name]=function(...a){const t=performance.now();const r=o.apply(this,a);if(k!=='upd')gl.finish();T[k]+=performance.now()-t;return r}};
+wr('render','render');wr('drawFx','fx');wr('updateHud','hud');wr('updateRaid','upd');let tris=0;const ob=gl.drawArrays.bind(gl);gl.drawArrays=(m,f,c)=>{if(m===gl.TRIANGLES)tris+=c/3;T.calls=(T.calls||0)+1;return ob(m,f,c)};
+const of=frame;window.frame=function(ts){T.n++;const t=performance.now();of(ts);T.all=(T.all||0)+performance.now()-t;T.gap=(T.gap||0)+(ts-(T.lt||ts));T.lt=ts};setTimeout(()=>{const o={};for(const k in T)o[k]=+(T[k]/T.n).toFixed(2);o.tris=Math.round(tris/T.n);o.cv=[cv.width,cv.height];o.fxs=[fxc.width,fxc.height];res(o)},5000)})`);
+console.log(JSON.stringify(r));await b.close();

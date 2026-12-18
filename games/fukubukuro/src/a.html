@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>福袋 FUKUBUKURO</title>
+<meta name="claude:search" content="福袋に縁起物を落とし、同じ物どうしをくっつけて大きな物へ合体させる落ち物パズル。合体の点に倍率がかかり、連鎖とお守りの効果で数字が桁違いに膨らむ。八つの縁日を目標点を越えながら進み、合間の屋台でお守りを買ってビルドを組む。日替わりの福袋と結果カード。合体パズル×ローグライト。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: お正月の縁日のにぎわい。めでたく、数字が壊れるほど気持ちいい。
+   IDEA: 福袋の中で縁起物が転がり合体する。合体の点 × 倍率。お守りがルールを曲げる。
+   PICTURE: 朱と金の屋台、布の福袋、手描き風の縁起物十種。全てコード生成。
+   COLOUR and TYPE: 朱 #c8282a、金 #e8b84a、墨、生成り。しっぽり明朝 + 禅角ゴシック。
+   LAYOUT: 中央に福袋、上に縁日と目標、左右（縦は上下）にお守りと点の内訳。 */
+:root{color-scheme:dark;--ink:#fbf1de;--dim:#d9c39c;--shu:#c8282a;--gold:#e8b84a;--bg:#2a0a0c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+.hud.on{opacity:1}
+#top{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(520px,92vw);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(30,6,8,.55);border:1px solid rgba(232,184,74,.3);border-radius:12px;padding:6px 12px}
+#rd{font:800 15px "Shippori Mincho B1",serif;color:var(--gold);white-space:nowrap}
+#sc{font:800 20px "Shippori Mincho B1",serif;text-align:center;white-space:nowrap}
+#sc small{font:500 12px "Zen Kaku Gothic New",sans-serif;color:var(--dim)}
+#tbar{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+#tbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8282a,#e8b84a);transition:width .25s}
+#dr{font:700 13px "Zen Kaku Gothic New",sans-serif;color:var(--dim);white-space:nowrap}
+#dr b{font:800 18px "Shippori Mincho B1",serif;color:var(--ink)}
+#charms{position:absolute;display:flex;gap:6px;pointer-events:auto}
+.ch{width:44px;height:44px;border-radius:10px;border:1px solid rgba(232,184,74,.55);background:linear-gradient(160deg,#7a1418,#3a0a0c);display:grid;place-items:center;font:800 20px "Shippori Mincho B1",serif;color:#ffe6a8;position:relative;cursor:help}
+.ch.fire{animation:fire .45s}
+@keyframes fire{0%{transform:scale(1)}40%{transform:scale(1.25);box-shadow:0 0 20px #ffd060}100%{transform:scale(1)}}
+.ch.empty{border-style:dashed;background:none;opacity:.35}
+#tip{position:absolute;display:none;max-width:220px;background:#1a0608;border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:13px;z-index:5}
+#calc{position:absolute;text-align:center;font:800 26px "Shippori Mincho B1",serif;white-space:nowrap;text-shadow:0 2px 10px #000}
+#calc .c{color:#7fd4ff}#calc .m{color:#ff6a5a}#calc .x{color:var(--dim);font-size:18px;margin:0 6px}
+#calc .t{display:block;font-size:14px;color:var(--gold);min-height:1.3em}
+#calc .lb{display:flex;justify-content:center;gap:34px;font:700 11px "Zen Kaku Gothic New",sans-serif;color:var(--dim)}#calc .lb i{font-style:normal}
+.go.inf{background:linear-gradient(#c89a20,#6a4808);color:#fff8e0;display:inline-flex;flex-direction:column;line-height:1.2;justify-content:center}.go.inf small{font:700 11.5px "Zen Kaku Gothic New",sans-serif;opacity:.85}
+.ladder{display:block;margin:6px auto 12px;width:min(560px,100%);height:auto}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(232,184,74,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#ecdcbc}
+.how b{color:#ffe2a0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.how .cc{color:#7fd4ff;font-weight:700}.how .mm{color:#ff6a5a;font-weight:700}.how .ex{margin-top:6px;font-size:13.5px;color:var(--dim)}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(232,184,74,.4);background:rgba(30,6,8,.6);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 40%,rgba(60,10,12,.7),rgba(20,4,6,.94));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.06em;color:#ffeec8;text-shadow:0 0 30px rgba(232,184,74,.55),0 4px 0 #7a1418}
+h2{font:800 clamp(30px,6.5vw,46px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#ffeec8;text-shadow:0 0 22px rgba(232,184,74,.4)}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:var(--gold);margin:12px 0 18px}
+.story{color:#ecdcbc;margin:0 auto 18px;max-width:31em;text-wrap:balance}
+.go{pointer-events:auto;padding:12px 30px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(#b02024,#5a0c10);color:var(--ink);cursor:pointer;box-shadow:0 0 20px rgba(232,184,74,.25)}
+.go:hover,.go:focus-visible{background:linear-gradient(#d02a2e,#7a1418);outline:none}
+.go.alt{background:linear-gradient(#3a2a10,#1a1206)}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.it{pointer-events:auto;cursor:pointer;padding:12px 10px;border-radius:14px;border:1px solid rgba(232,184,74,.4);background:linear-gradient(170deg,#4a1014,#1e0608);color:var(--ink);font:inherit;text-align:center;position:relative}
+.it:hover,.it:focus-visible{border-color:#ffd070;box-shadow:0 8px 24px rgba(232,184,74,.3);outline:none;transform:translateY(-2px)}
+.it:disabled{opacity:.45;cursor:default;transform:none}
+.it .k{font:800 36px/1.1 "Shippori Mincho B1",serif;color:#ffe2a0}
+.it b{display:block;font:800 17px "Shippori Mincho B1",serif;margin:2px 0}
+.it span{display:block;font-size:12.5px;color:#e6d4b2;min-height:3em}
+.it em{display:inline-block;margin-top:6px;font-style:normal;font:800 14px "Shippori Mincho B1",serif;color:var(--gold)}
+.svc{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
+.svc .go{font-size:14px;padding:8px 16px;min-height:44px}
+#coins{font:800 20px "Shippori Mincho B1",serif;color:var(--gold)}
+#own{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}
+#own .ch{cursor:pointer}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(232,184,74,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(232,184,74,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffe2a0}
+.stats span{font-size:12px;color:var(--dim)}
+@media(max-width:600px){#top{left:10px;right:62px;width:auto;transform:none}.shop{grid-template-columns:1fr}.it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;text-align:left;align-items:center;column-gap:10px}.it .k{grid-column:1;grid-row:1/3}.it b{grid-column:2;grid-row:1}.it span{grid-column:2;grid-row:2;min-height:0}.it em{grid-column:3;grid-row:1/3;margin:0;white-space:nowrap}.sub{letter-spacing:.12em;font-size:13px}#calc{font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div id="top"><div id="rd">一の縁日</div><div id="sc">0<small> / 1,000</small></div><div id="dr">残り <b>20</b></div><div id="tbar"><b></b></div></div>
+  <div id="charms"></div><div id="tip"></div>
+  <div id="calc"><span class="t"></span><span class="c">0</span><span class="x">×</span><span class="m">1</span><span class="lb"><i>点</i><i>倍率</i></span></div>
+</div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>福袋</h1>
+  <div class="sub">FUKUBUKURO ・ 縁起物を合体させ、倍率で桁を壊す</div>
+  <p class="story">福袋に縁起物を落とす。同じ物どうしが触れると、ひとつ上の縁起物に化ける。豆は鈴に、鈴は梅に……やがて宝船へ。</p>
+  <canvas class="ladder" id="ladT"></canvas>
+  <p class="story" style="font-size:14.5px">「今日の福袋」「ふつうの福袋」は、合体の<b>点 × 倍率</b>で目標を越え、八つの縁日を渡る挑戦。<br>「無限の福袋」は、投げる数も目標もなし。袋があふれるまで落とし続けて、最高点を狙う。</p>
+  <div class="row"><button class="go" id="daily">今日の福袋</button><button class="go alt" id="free">ふつうの福袋</button></div>
+  <div class="row" style="margin-top:10px"><button class="go inf" id="endless">無限の福袋<small>あふれるまで、好きなだけ</small></button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>マウス / 指</b> 位置を決めて離すと落とす</span><span><b>← → Space</b> でも</span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:680px;text-align:left">
+  <h2 style="text-align:center">遊び方</h2>
+  <div class="how">
+   <div><b>1. 落とす・合体する</b>袋の上で位置を決めて離すと落ちる。同じ物どうしが触れると、ひとつ上に化ける。宝船どうしは「福」になって消え、袋が空く。<canvas class="ladder" id="ladH"></canvas></div>
+   <div><b>2. 点 × 倍率</b>合体するたびに <span class="cc">点</span> × <span class="mm">倍率</span> が入る。<span class="cc">点</span>は生まれた物で決まり、大きいほど高い（鈴20・梅50 … 宝船1,700・福3,200）。<span class="mm">倍率</span>は1から始まり、<b>一投の中で合体が続く（連鎖）たびに+1</b>。だから小物をこまめに消すより、連鎖が続く位置に落とすのが大事。<div class="ex">例：一投で3連鎖して達磨が生まれた → <span class="cc">180</span> × <span class="mm">3</span> ＝ 540点</div></div>
+   <div><b>3. 縁日と屋台</b>（今日の福袋・ふつうの福袋）一つの縁日で落とせるのは20個。その間に目標点を越えれば次の縁日へ。合間の屋台で、もらった小銭でお守りを買う。<b>袋の中身は次の縁日に持ち越し</b>なので、詰め込みすぎに注意。口の紐より上にあふれたら終わり。</div>
+   <div><b>4. お守り</b>最大5つ持てて、袋のルールを曲げる。「倍率+」は足し算、「倍率×」は掛け算。<b>+を先に集めてから×を足す</b>と、点が桁ごと跳ねる。画面のお守りに触れると効果が出る。</div>
+   <div><b>5. 無限の福袋</b>投げる数も目標もお守りも無い、素の落ち物合体。袋があふれるまで好きなだけ落として、最高点を更新しよう。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">始める</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sShop"><div class="panel" style="max-width:760px">
+  <h2 id="shT">屋台</h2>
+  <p class="story" id="shS" style="margin-bottom:4px"></p>
+  <div class="small" style="margin:0 0 6px">倍率 ＝ 1 ＋ 連鎖の数 ＋ お守りの「+」、それに「×」を掛ける。袋の中身は次の縁日へ持ち越し。</div>
+  <div id="coins"></div>
+  <div class="shop" id="shop"></div>
+  <div class="svc" id="svc"></div>
+  <div class="small" style="margin:0">持っているお守り（押すと半額で手放す・最大5つ）</div>
+  <div id="own"></div>
+  <button class="go" id="next">次の縁日へ</button>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">大当たり</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eR">0</b><span>縁日</span></div><div><b id="eB">0</b><span>最高の一手</span></div><div><b id="eT">0</b><span>宝船の福</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="copy">結果をコピー</button><button class="go alt" id="again">もう一度</button><button class="go alt" id="toTitle" style="display:none">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

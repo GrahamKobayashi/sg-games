@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>烽火 HOUKA</title>
+<meta name="claude:search" content="横から見た山岳を走り、跳び、撃つ一人きりの遠征。銃は近い敵を勝手に狙う。時間が経つほど危険度が上がり、敵が強く多くなる。倒して得た銭で箱を開け、重ねがけできる装備を集める。烽火台に火を入れ、守り切って主を倒せば次の地へ。五つの地を越えて帰還する。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜の山に取り残された斥候。時は敵の味方。急げ、しかし拾え。
+   IDEA: 時間で上がる危険度と、重ねるほど化ける装備。急ぐか、稼ぐか。
+   PICTURE: 藍の夜空に山の影絵、橙の烽火。敵は光る眼の影。全てコード生成。
+   COLOUR and TYPE: 藍 #141a3a、影 #0a0c1c、烽火 #ff9a40、銭 #ffd870、血 #e04848。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#f4ecff;--dim:#b8b4d8;--fire:#ff9a40;--gold:#ffd870;--bg:#0a0c1c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#pop{position:fixed;left:0;right:0;top:20%;text-align:center;font:800 clamp(22px,5.5vw,36px) "Shippori Mincho B1",serif;color:#fff4dc;text-shadow:0 3px 0 #5a2a10,0 0 18px rgba(255,154,64,.6);opacity:0;transition:opacity .25s;pointer-events:none;padding:0 12px}
+#pop small{display:block;font:700 15px "Zen Kaku Gothic New";color:#f0e0c8;text-shadow:0 1px 3px #000}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(255,154,64,.45);background:rgba(10,12,28,.6);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(40,36,90,.84),rgba(8,8,20,.95));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.1em;color:#fff4e4;text-shadow:0 0 30px rgba(255,154,64,.7),0 5px 0 #5a2a10}
+h2{font:800 clamp(28px,6vw,44px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:var(--fire);margin:12px 0 18px}
+.story{color:#e4dcf4;margin:0 auto 16px;max-width:31em;text-wrap:balance}
+.story b{color:#ffd8a8}
+.go{pointer-events:auto;padding:12px 28px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid var(--fire);background:linear-gradient(#d86a28,#7a3010);color:var(--ink);cursor:pointer}
+.go:hover,.go:focus-visible{background:linear-gradient(#f07a30,#8a3a14);outline:none}
+.go.alt{background:linear-gradient(#2a2850,#141430)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,154,64,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#e4dcf4;text-align:left}
+.how b{color:#ffd8a8}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(255,154,64,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,154,64,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffd8a8}
+.stats span{font-size:12px;color:var(--dim)}
+#eItems{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:0 auto 14px;max-width:460px}
+#eItems span{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:800 17px "Shippori Mincho B1",serif;position:relative}
+#eItems i{position:absolute;right:-3px;bottom:-5px;font:700 11px "Zen Kaku Gothic New";font-style:normal;text-shadow:0 1px 2px #000}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="pop"></div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>烽火</h1>
+  <div class="sub">HOUKA ・ 時は、敵の味方</div>
+  <p class="story">夜の山に取り残された斥候がひとり。<b>銃は近い敵を勝手に撃つ。</b>走り、跳び、銭で箱を開けて装備を重ねろ。<b>時が経つほど敵は強くなる。</b>烽火台に火を入れ、主を討ち、五つの地を越えて帰れ。</p>
+  <div class="row"><button class="go" id="daily">今日の遠征</button><button class="go alt" id="free">ふつうの遠征</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>A D / ← →</b> 走る</span><span><b>W / Space</b> 跳ぶ</span><span><b>Shift</b> 転がる</span><span><b>E</b> 火薬玉</span><span><b>S</b> 足場を降りる</span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:660px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 撃つのは銃まかせ</b>銃は一番近い敵を勝手に撃つ。あなたは走って跳んで、囲まれないように動くだけ。スマホは左下で走り、右下で跳ぶ・転がる・投げる。</div>
+   <div><b>2. 時は敵の味方</b>右上の<b>危険度</b>は時間でどんどん上がる。上がるほど敵は硬く、多くなる。のんびりしていると押し潰される。</div>
+   <div><b>3. 銭で箱を開ける</b>敵を倒すと銭。箱に触れると、銭が足りれば開いて<b>装備</b>が手に入る。同じ装備は何個でも重なり、効果が積み上がる。</div>
+   <div><b>4. 烽火台</b>どこかにある烽火台（画面の端の矢印）に触れると火が入る。<b>輪の中にいる間だけ</b>火が育つ。主が現れるので、火が満ちるまで耐えて主を倒せ。</div>
+   <div><b>5. 次の地へ</b>烽火が上がったら、もう一度台に触れると次の地へ。残った箱を開けてからでもいいが、その間も危険度は上がる。五つ越えれば帰還。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">出発</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">力尽きた</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eS">0</b><span>越えた地</span></div><div><b id="eT">0</b><span>時間</span></div><div><b id="eK">0</b><span>倒した敵</span></div></div>
+  <div id="eItems"></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="again">もう一度</button><button class="go alt" id="copy">結果をコピー</button><button class="go alt" id="toTitle">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

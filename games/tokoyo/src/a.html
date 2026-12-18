@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>常世 TOKOYO</title>
+<meta name="claude:search" content="死後の地「常世」で、三柱の主を討つ見下ろしのサバイバル冒険。木を切り石を割り、作業台で武具を作る。草原・黒森・沼と奥へ進むほど強い敵。気力を使って斬り、転がり、盾で受け、間合いよく弾く。祭壇に供物を捧げて主を呼ぶ。食事で体力と気力が伸びる。自動保存、スマホ対応。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 死んだ武者が辿り着いた常世。三柱の主を討てば、名が残る。
+   IDEA: 集めて作るほど奥へ行ける。剣は気力で振り、受けと弾きで勝つ。
+   PICTURE: 上から見た萌黄の野、黒い森、霧の沼。青白い主の光。全てコード生成。
+   COLOUR and TYPE: 萌黄 #5a7a3c、黒森 #2c3e2a、沼 #3a3a2a、霊 #a8d0ff、朱 #d8603a。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#f4f0e4;--dim:#c4bca4;--hi:#d8603a;--lamp:#a8d0ff;--bg:#0e140e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#msg{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 clamp(26px,7vw,46px) "Shippori Mincho B1",serif;color:#f8f0dc;text-shadow:0 3px 0 #3a1010,0 0 20px rgba(216,74,58,.5);opacity:0;transition:opacity .4s;pointer-events:none;padding:0 12px;z-index:2}
+#msg small{display:block;font:700 15px "Zen Kaku Gothic New";color:#e8dcc0;text-shadow:0 1px 3px #000}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(255,224,160,.4);background:rgba(16,18,12,.6);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+#craft{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 70px);bottom:calc(150px + env(safe-area-inset-bottom));width:min(520px,94vw);overflow:auto;display:none;z-index:4;background:rgba(14,20,16,.95);border:1px solid rgba(168,208,255,.4);border-radius:14px;padding:10px 12px}
+#craft.on{display:block}#craft h3{margin:4px 0 6px;font:800 17px "Shippori Mincho B1",serif;color:#cfe4ff}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}.cr b{font:800 15px "Shippori Mincho B1",serif}.cr span{grid-column:1;font-size:12.5px;color:#c8c4b0}.cr button{grid-row:1/3;grid-column:2}
+#pal{position:fixed;left:0;right:0;display:none;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 8px;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 96px)}
+#pal.on{display:flex}
+.pc{border-radius:10px;border:1px solid rgba(255,224,160,.45);background:rgba(30,26,18,.9);color:var(--ink);font:700 13px "Zen Kaku Gothic New";padding:5px 10px;cursor:pointer;text-align:center}
+.pc.sel{border-color:#ffe0a0;background:#6a3a1a}.pc:disabled{opacity:.4}
+.pc small{display:block;font-size:11px;color:var(--dim);font-weight:500}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(30,50,40,.88),rgba(8,12,10,.96));z-index:5}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.1em;color:#f8f0dc;text-shadow:0 0 30px rgba(168,208,255,.5),0 5px 0 #1a2a3a}
+h2{font:800 clamp(28px,6vw,44px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:#a8d0ff;margin:12px 0 18px}
+.story{color:#ece2cc;margin:0 auto 16px;max-width:31em;text-wrap:balance}.story b{color:#ffd8a0}
+.go{pointer-events:auto;padding:12px 26px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid #e86a4a;background:linear-gradient(#b8402a,#5a1a10);color:var(--ink);cursor:pointer}
+.go:hover,.go:focus-visible{filter:brightness(1.15);outline:none}
+.go.alt{background:linear-gradient(#2e2a22,#16140e)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,224,160,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#ece2cc;text-align:left}
+.how b{color:#ffd8a0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(255,224,160,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,224,160,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffd8a0}.stats span{font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="craft"></div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>常世</h1>
+  <div class="sub">TOKOYO ・ 三柱の主を討て</div>
+  <p class="story">死した武者が辿り着いた常世。<b>木を切り、石を割り、作業台で武具を作れ。</b>草原、黒森、沼と奥へ進むほど敵は強い。<b>祭壇に供物を捧げて主を呼び、討て。</b>三柱を討てば、名は常世に刻まれる。</p>
+  <div class="row"><button class="go" id="cont" style="display:none">続きから</button><button class="go" id="new">新しい常世</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>WASD</b> 歩く</span><span><b>J / クリック</b> 振る</span><span><b>Space</b> 転がる</span><span><b>K / 右クリック 長押し</b> 受ける</span><span><b>E</b> 作る・捧げる</span><span><b>F</b> 食べる</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:660px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 集める</b>「振」で木を切り、岩を割る。落ちた物は近づけば拾う。茂みを踏むと木の実。鹿を狩れば皮と肉と角。</div>
+   <div><b>2. 作る</b>「作」で作業台を置き、その近くで武器・鎧・盾を作る。焚き火で肉を焼ける。<b>食べると体力と気力の上限が伸びる</b>（時間で切れる）。</div>
+   <div><b>3. 戦う</b>振る・転がる・受けるは<b>気力</b>を使う。敵が光ったら攻撃の合図。<b>光った直後に受けると「弾き」</b>、敵が崩れて二倍の傷を与えられる。</div>
+   <div><b>4. 主を呼ぶ</b>各地の祭壇（光る石）に供物を捧げると主が来る。草原は鹿の角3、黒森は木霊の核4、沼は沼の目4。主を討つと次の地を進む道具が作れる。</div>
+   <div><b>5. 倒れたら</b>作業台で目覚める。持ち物は倒れた所の墓に残る。取りに戻ろう。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">始める</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sWin"><div class="panel">
+  <h2>名は常世に刻まれた</h2><p class="story" id="winS"></p>
+  <div class="row"><button class="go" id="keep">常世を歩き続ける</button><button class="go alt" id="winTitle">タイトルへ</button></div>
+</div></div>
+
+<script>

@@ -1,0 +1,10 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const [,,file,w,h,view,th]=process.argv;const mob=Math.min(+w,+h)<500;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const ctx=await b.newContext({viewport:{width:+w,height:+h},deviceScaleFactor:mob?2:1,hasTouch:mob,isMobile:mob});const p=await ctx.newPage();
+await p.goto('file:///home/claude/haiiki/'+file);await p.waitForTimeout(1500);
+await p.evaluate(`__hk.newSave();SV.th='${th||'dusk'}';SV.map='${process.env.MAP||'port'}';__hk.toHub('gear');BOT.on=true;__hk.launchRaid(false);${view?`setView('${view}')`:''}`);await p.waitForTimeout(1500);
+const r=await p.evaluate(`new Promise(res=>{${process.env.PRE||""};const px=new Uint8Array(4);const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const T={};let last=0;
+window.GT=l=>{sync();const t=performance.now();T[l]=(T[l]||0)+t-last;last=t};const o=window.render;let n=0;window.render=function(dt){sync();last=performance.now();o(dt);GT('end');n++};
+setTimeout(()=>{const r={};for(const k in T)r[k]=+(T[k]/n).toFixed(1);r.cv=[cv.width,cv.height];r.pt=PT.length;res(r)},5000)})`);
+console.log(view||'top',th,JSON.stringify(r));await b.close();

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>関所 SEKISHO</title>
+<meta name="claude:search" content="江戸の峠の関所役人になり、旅人の通行手形を照合して通すか止めるかを判を押して決める判断ゲーム。期限・印・人相・女手形・荷の鉄砲・手配書と日ごとに規則が増える。手形が正しくても嘘をつく密偵が紛れ込み、挙動と問いへの答えから見抜く。通した商人や職人は宿場町に店を開き、町が育つ。密偵を通すと夜に事件が起き、七日目に結末が分かれる。日替わりの今日の関所と結果カード。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 峠の関所の静かな緊張。判を押す一瞬の重み。町が育つささやかな誇り。
+   IDEA: 通すか止めるか。手形は嘘をつかないが、人は嘘をつく。通した人で町が変わる。
+   PICTURE: 夕暮れへ移ろう峠の空、冠木門、帳場の向こうの旅人の胸像。和紙の手形に朱の印。全てコード生成。
+   COLOUR and TYPE: 墨 #1b1712、生成り #efe3c8、朱 #b8322a、藍 #24344d、金 #c9a45a。しっぽり明朝 + 佑字粛(手書き) + 禅角ゴシック。
+   LAYOUT: 縦は上に関所の景色、下に帳場（手形と操作）。横は左に景色、右に帳場。 */
+:root{color-scheme:dark;--ink:#f3e8d2;--dim:#cbb994;--sumi:#1b1712;--paper:#efe3c8;--shu:#b8322a;--ai:#24344d;--gold:#c9a45a;--bg:#14110d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;left:0;top:0;display:block}
+button{font:inherit;color:inherit}
+#mute{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;width:40px;height:40px;z-index:7;border-radius:50%;border:1px solid rgba(201,164,90,.5);background:rgba(20,16,12,.7);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+/* HUD */
+#top{position:fixed;left:8px;top:max(8px,env(safe-area-inset-top));z-index:5;display:none;gap:8px;align-items:center;background:rgba(20,16,12,.72);border:1px solid rgba(201,164,90,.35);border-radius:12px;padding:5px 12px;font-size:13.5px}
+#top.on{display:flex}
+#top .d{font:800 15px "Shippori Mincho B1",serif;color:#ffe9bf}
+#top .dt{color:var(--dim)}
+#top .mon{font:800 15px "Shippori Mincho B1",serif;color:var(--gold)}
+#strikes{letter-spacing:2px;color:#ff8f7a}
+#sun{position:fixed;z-index:5;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;display:none}
+#sun.on{display:block}
+#sun b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd27a,#e0703a);transform-origin:left}
+#say{position:fixed;z-index:4;max-width:min(300px,52vw);padding:8px 14px;border-radius:14px;background:#f7efdd;color:#211a12;font:17px/1.45 "Yuji Syuku","Shippori Mincho B1",serif;box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none}
+#say.on{opacity:1}
+#say:after{content:"";position:absolute;left:-9px;top:14px;border:9px solid transparent;border-right-color:#f7efdd;border-left:0}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:8;padding:10px 20px;border-radius:12px;font:800 17px "Shippori Mincho B1",serif;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+#toast.good{background:rgba(30,50,30,.92);border:1px solid #8fc48a;color:#e8ffe0}
+#toast.bad{background:rgba(70,16,12,.94);border:1px solid #ff8f7a;color:#ffe6df}
+#toast.warn{background:rgba(40,30,10,.94);border:1px solid var(--gold);color:#ffecc0}
+/* 帳場 */
+#desk{position:fixed;z-index:3;display:none;flex-direction:column;background:linear-gradient(#3a2a1b,#2a1e13);border-top:2px solid #5a4128}
+#desk.on{display:flex}
+#docs{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:10px;align-content:start;align-items:start;background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 46px)}
+.card{position:relative;background:var(--paper);background-image:radial-gradient(circle at 20% 30%,rgba(140,110,60,.10),transparent 40%),radial-gradient(circle at 80% 70%,rgba(140,110,60,.12),transparent 45%),repeating-linear-gradient(17deg,rgba(120,90,40,.05) 0 1px,transparent 1px 7px);color:var(--sumi);border-radius:4px;padding:10px 12px 10px;box-shadow:0 3px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.35);animation:slide .35s ease-out}
+@keyframes slide{from{transform:translateY(16px) rotate(-1deg);opacity:0}}
+.card h4{margin:0 0 6px;font:800 16px "Shippori Mincho B1",serif;letter-spacing:.3em;text-align:center;border-bottom:1px solid rgba(27,23,18,.35);padding-bottom:4px}
+.f{display:flex;gap:8px;align-items:baseline;padding:2px 4px;border-radius:6px;cursor:pointer;position:relative}
+.f i{font-style:normal;font-size:11.5px;color:#6a5a44;flex:0 0 3.1em}
+.f b{font:400 17px/1.35 "Yuji Syuku","Shippori Mincho B1",serif;font-weight:400}
+.f:hover{background:rgba(184,50,42,.08)}
+.f.mk:after{content:"";position:absolute;inset:-2px -3px;border:2.5px solid rgba(184,50,42,.85);border-radius:50% 46% 52% 44%;transform:rotate(-2deg);pointer-events:none}
+.f.bleed b{color:#a01e14;text-shadow:0 0 6px rgba(200,40,30,.35)}
+.seal{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#5a4a34}
+.seal img{width:54px;height:54px;cursor:pointer;border-radius:6px}
+.seal .x{position:relative}
+.seal .x.fake:after{content:"×";position:absolute;inset:0;display:grid;place-items:center;font:800 40px serif;color:rgba(36,52,77,.45)}
+.seal .x.mk:before{content:"";position:absolute;inset:-4px;border:2.5px solid rgba(184,50,42,.85);border-radius:50%;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:3px 10px;border-radius:999px;border:1px solid rgba(27,23,18,.3);font:400 16px "Yuji Syuku",serif;cursor:pointer;position:relative;background:rgba(255,255,255,.25)}
+.chip.mk{border-color:var(--shu);box-shadow:0 0 0 2px rgba(184,50,42,.5)}
+.chip.bark{animation:bark .5s 3}
+@keyframes bark{50%{background:rgba(255,120,80,.6)}}
+.stamp{position:absolute;right:10px;top:34px;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font:800 54px "Shippori Mincho B1",serif;pointer-events:none;animation:stamp .28s cubic-bezier(.2,1.6,.4,1) both;mix-blend-mode:multiply}
+.stamp.ok{color:#b8322a;border:5px solid #b8322a;box-shadow:inset 0 0 0 3px rgba(184,50,42,.2)}
+.stamp.ng{color:#24344d;border:5px solid #24344d;border-radius:12px}
+@keyframes stamp{from{transform:scale(2.4) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:.9}}
+#ctl{padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px;background:rgba(0,0,0,.25);border-top:1px solid rgba(201,164,90,.25)}
+#asks{display:flex;gap:6px;flex-wrap:wrap}
+.q{flex:1 1 auto;padding:8px 10px;min-height:40px;border-radius:10px;border:1px solid rgba(201,164,90,.45);background:rgba(36,52,77,.55);cursor:pointer;font:700 14px "Shippori Mincho B1",serif}
+.q:hover:not(:disabled){background:rgba(60,84,120,.7)}
+.q:disabled{opacity:.35;cursor:default}
+#acts{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.st{min-height:56px;border-radius:14px;cursor:pointer;font:800 24px "Shippori Mincho B1",serif;letter-spacing:.15em;border:2px solid}
+.st.ok{background:linear-gradient(#c8463c,#7e1d17);border-color:#ffb3a6;color:#fff1ea}
+.st.ng{background:linear-gradient(#34507a,#162238);border-color:#a8bce0;color:#eef3ff}
+.st small{display:block;font:500 11px "Zen Kaku Gothic New",sans-serif;letter-spacing:0;opacity:.8}
+.st:disabled{opacity:.35;cursor:default}
+#bookB{min-height:56px;padding:0 14px;border-radius:14px;border:1px solid var(--gold);background:rgba(60,44,20,.8);cursor:pointer;font:800 15px "Shippori Mincho B1",serif}
+#bookB.new{box-shadow:0 0 0 3px rgba(201,164,90,.6)}
+/* 規則帳 */
+#book{position:fixed;inset:0;z-index:6;display:none;background:rgba(10,8,6,.75);overflow:auto;padding:20px 12px}
+#book.on{display:grid}
+#book .pg{margin:auto;max-width:620px;width:100%;background:var(--paper);color:var(--sumi);border-radius:6px;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#book h3{margin:0 0 4px;font:800 22px "Shippori Mincho B1",serif;letter-spacing:.2em;text-align:center}
+#book .today{text-align:center;color:#6a5a44;margin-bottom:10px}
+#book ol{margin:0 0 10px;padding-left:1.5em}
+#book li{margin:5px 0}
+#book li.nw{color:#a01e14}
+#book .seals{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+#book .seals div{text-align:center;font-size:12px}
+#book .seals img{width:58px;height:58px;display:block;margin:0 auto 2px}
+#book .wanted{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+#book .wanted div{text-align:center;font-size:12.5px;max-width:150px}
+#book .wanted img{width:120px;height:120px;display:block;margin:0 auto 4px;border:1px solid rgba(0,0,0,.3);border-radius:4px}
+#book .close{display:block;margin:10px auto 0}
+/* 画面 */
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 14px;background:radial-gradient(ellipse at 50% 40%,rgba(40,30,20,.78),rgba(10,8,6,.95));z-index:6}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:660px;width:100%;text-align:center}
+h1{font:800 clamp(64px,16vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.12em;color:#fff0d2;text-shadow:0 0 30px rgba(201,164,90,.45),0 4px 0 #5a1a14}
+h2{font:800 clamp(28px,6.5vw,42px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#fff0d2;text-shadow:0 0 20px rgba(201,164,90,.35)}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.2em;color:var(--gold);margin:12px 0 18px}
+.story{color:#e8dcc0;margin:0 auto 16px;max-width:32em;text-wrap:pretty}
+.go{padding:12px 30px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(#a8342a,#5a1610);color:var(--ink);cursor:pointer;box-shadow:0 0 20px rgba(201,164,90,.2)}
+.go:hover,.go:focus-visible{background:linear-gradient(#c8463c,#7a1e16);outline:none}
+.go.alt{background:linear-gradient(#2e3e58,#141c2c)}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:13.5px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.rule{background:var(--paper);color:var(--sumi);border-radius:6px;padding:12px 16px;margin:0 auto 14px;max-width:30em;text-align:left;font-size:15px}
+.rule b{color:#a01e14}
+.rule .wanted{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.rule .wanted div{text-align:center;font-size:12.5px}
+.rule .wanted img{width:110px;height:110px;display:block;border:1px solid rgba(0,0,0,.3);border-radius:4px;margin:0 auto 3px}
+.log{text-align:left;max-width:32em;margin:0 auto 12px;font-size:14.5px}
+.log div{padding:3px 0;border-bottom:1px dashed rgba(201,164,90,.2)}
+.log .bad{color:#ffb1a2}.log .good{color:#bfe8b8}.log .gold{color:#ffe0a0}
+#tcv{width:100%;max-width:640px;height:auto;aspect-ratio:640/200;display:block;margin:6px auto 10px;border-radius:8px}
+.money{font:800 clamp(16px,4.4vw,20px) "Shippori Mincho B1",serif;color:var(--gold);margin:4px 0 8px}
+.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:8px 0 14px}
+.up{padding:10px;border-radius:12px;border:1px solid rgba(201,164,90,.4);background:linear-gradient(170deg,#3a2a1a,#1c140c);cursor:pointer;text-align:left}
+.up b{display:block;font:800 16px "Shippori Mincho B1",serif;color:#ffe9bf}
+.up span{display:block;font-size:12.5px;color:var(--dim)}
+.up em{font-style:normal;font:800 14px "Shippori Mincho B1",serif;color:var(--gold)}
+.up:disabled{opacity:.4;cursor:default}
+.up.own{border-color:#8fc48a;opacity:.6}
+.stats{display:flex;gap:10px;justify-content:center;margin:12px 0}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(201,164,90,.3);border-radius:12px;padding:8px 14px;min-width:92px}
+.stats b{display:block;font:800 26px "Shippori Mincho B1",serif;color:#ffe9bf}
+.stats span{font-size:12px;color:var(--dim)}
+.share{white-space:pre-wrap;text-align:left;display:inline-block;margin:6px auto 12px;padding:10px 14px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(201,164,90,.3);font:14px/1.5 ui-monospace,monospace}
+@media(max-width:600px){.f b{font-size:16px}#docs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}.card{padding:8px 9px}.f i{flex-basis:2.6em}.stamp{width:76px;height:76px;font-size:44px;right:6px}.q{font-size:13px;padding:6px 6px;min-height:36px}.st{min-height:50px;font-size:21px}#bookB{min-height:50px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><span class="d" id="hDay">一日目</span><span class="dt" id="hDate">卯月十日</span><span class="mon" id="hMon">0文</span><span id="strikes"></span></div>
+<div id="sun"><b id="sunB"></b></div>
+<div id="say"></div>
+<div id="toast"></div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div id="desk">
+  <div id="docs"></div>
+  <div id="ctl">
+    <div id="asks"><button class="q" data-q="home">どこから来た</button><button class="q" data-q="dest">どこへ行く</button><button class="q" data-q="use">用向きは</button><button class="q" id="insp">荷を改める</button></div>
+    <div id="acts"><button class="st ok" id="pass">通<small>A</small></button><button class="st ng" id="deny">止<small>D</small></button><button id="bookB">規則帳</button></div>
+  </div>
+</div>
+
+<div id="book"><div class="pg" id="bookPg"></div></div>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>関所</h1>
+  <div class="sub">SEKISHO ・ 通すか、止めるか</div>
+  <p class="story">峠の関所に新しく着任した。旅人の<b>手形</b>を照らし合わせ、判を押す。通した商人や職人は麓の宿場に店を開き、町が育つ。だが手形の正しい者の中にも、嘘をつく<b>密偵</b>が紛れている。七日のあいだ、町を守れ。</p>
+  <div class="row"><button class="go" id="daily">今日の関所</button><button class="go alt" id="free">ふつうの関所</button></div>
+  <div class="keys"><span><b>A</b> 通す</span><span><b>D</b> 止める</span><span><b>1 2 3</b> 問う</span><span><b>E</b> 荷改め</span><span><b>B</b> 規則帳</span><span>手形の項目を押すと<b>印</b>（指摘）</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sDay"><div class="panel">
+  <h2 id="dT">一日目</h2>
+  <p class="story" id="dS"></p>
+  <div class="rule" id="dR"></div>
+  <button class="go" id="open">関を開ける</button>
+</div></div>
+
+<div class="scr" id="sNight"><div class="panel">
+  <h2 id="nT">一日目の夜</h2>
+  <div class="log" id="nLog"></div>
+  <canvas id="tcv" width="640" height="200"></canvas>
+  <div class="small" id="nPop" style="margin-top:0"></div>
+  <div class="money" id="nMon"></div>
+  <div class="small" style="margin:0">番所の普請（町の蓄えから払う）</div>
+  <div class="ups" id="ups"></div>
+  <button class="go" id="nextDay">夜が明ける</button>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="eT">結末</h2><p class="story" id="eS"></p>
+  <canvas id="ecv" width="640" height="200" style="width:100%;max-width:640px;height:auto;aspect-ratio:640/200;display:block;margin:0 auto 6px;border-radius:8px"></canvas>
+  <div class="stats"><div><b id="eP">0</b><span>町の人口</span></div><div><b id="eA">0</b><span>正しい裁き</span></div><div><b id="eC">0</b><span>捕らえた密偵</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="copy">結果をコピー</button><button class="go alt" id="again">もう一度</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

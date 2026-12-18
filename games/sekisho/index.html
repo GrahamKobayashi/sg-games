@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>関所 SEKISHO</title>
+<meta name="claude:search" content="江戸の峠の関所役人になり、旅人の通行手形を照合して通すか止めるかを判を押して決める判断ゲーム。期限・印・人相・女手形・荷の鉄砲・手配書と日ごとに規則が増える。手形が正しくても嘘をつく密偵が紛れ込み、挙動と問いへの答えから見抜く。通した商人や職人は宿場町に店を開き、町が育つ。密偵を通すと夜に事件が起き、七日目に結末が分かれる。日替わりの今日の関所と結果カード。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 峠の関所の静かな緊張。判を押す一瞬の重み。町が育つささやかな誇り。
+   IDEA: 通すか止めるか。手形は嘘をつかないが、人は嘘をつく。通した人で町が変わる。
+   PICTURE: 夕暮れへ移ろう峠の空、冠木門、帳場の向こうの旅人の胸像。和紙の手形に朱の印。全てコード生成。
+   COLOUR and TYPE: 墨 #1b1712、生成り #efe3c8、朱 #b8322a、藍 #24344d、金 #c9a45a。しっぽり明朝 + 佑字粛(手書き) + 禅角ゴシック。
+   LAYOUT: 縦は上に関所の景色、下に帳場（手形と操作）。横は左に景色、右に帳場。 */
+:root{color-scheme:dark;--ink:#f3e8d2;--dim:#cbb994;--sumi:#1b1712;--paper:#efe3c8;--shu:#b8322a;--ai:#24344d;--gold:#c9a45a;--bg:#14110d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;left:0;top:0;display:block}
+button{font:inherit;color:inherit}
+#mute{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;width:40px;height:40px;z-index:7;border-radius:50%;border:1px solid rgba(201,164,90,.5);background:rgba(20,16,12,.7);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+/* HUD */
+#top{position:fixed;left:8px;top:max(8px,env(safe-area-inset-top));z-index:5;display:none;gap:8px;align-items:center;background:rgba(20,16,12,.72);border:1px solid rgba(201,164,90,.35);border-radius:12px;padding:5px 12px;font-size:13.5px}
+#top.on{display:flex}
+#top .d{font:800 15px "Shippori Mincho B1",serif;color:#ffe9bf}
+#top .dt{color:var(--dim)}
+#top .mon{font:800 15px "Shippori Mincho B1",serif;color:var(--gold)}
+#strikes{letter-spacing:2px;color:#ff8f7a}
+#sun{position:fixed;z-index:5;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;display:none}
+#sun.on{display:block}
+#sun b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd27a,#e0703a);transform-origin:left}
+#say{position:fixed;z-index:4;max-width:min(300px,52vw);padding:8px 14px;border-radius:14px;background:#f7efdd;color:#211a12;font:17px/1.45 "Yuji Syuku","Shippori Mincho B1",serif;box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none}
+#say.on{opacity:1}
+#say:after{content:"";position:absolute;left:-9px;top:14px;border:9px solid transparent;border-right-color:#f7efdd;border-left:0}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:8;padding:10px 20px;border-radius:12px;font:800 17px "Shippori Mincho B1",serif;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+#toast.good{background:rgba(30,50,30,.92);border:1px solid #8fc48a;color:#e8ffe0}
+#toast.bad{background:rgba(70,16,12,.94);border:1px solid #ff8f7a;color:#ffe6df}
+#toast.warn{background:rgba(40,30,10,.94);border:1px solid var(--gold);color:#ffecc0}
+/* 帳場 */
+#desk{position:fixed;z-index:3;display:none;flex-direction:column;background:linear-gradient(#3a2a1b,#2a1e13);border-top:2px solid #5a4128}
+#desk.on{display:flex}
+#docs{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:10px;align-content:start;align-items:start;background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 46px)}
+.card{position:relative;background:var(--paper);background-image:radial-gradient(circle at 20% 30%,rgba(140,110,60,.10),transparent 40%),radial-gradient(circle at 80% 70%,rgba(140,110,60,.12),transparent 45%),repeating-linear-gradient(17deg,rgba(120,90,40,.05) 0 1px,transparent 1px 7px);color:var(--sumi);border-radius:4px;padding:10px 12px 10px;box-shadow:0 3px 0 rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.35);animation:slide .35s ease-out}
+@keyframes slide{from{transform:translateY(16px) rotate(-1deg);opacity:0}}
+.card h4{margin:0 0 6px;font:800 16px "Shippori Mincho B1",serif;letter-spacing:.3em;text-align:center;border-bottom:1px solid rgba(27,23,18,.35);padding-bottom:4px}
+.f{display:flex;gap:8px;align-items:baseline;padding:2px 4px;border-radius:6px;cursor:pointer;position:relative}
+.f i{font-style:normal;font-size:11.5px;color:#6a5a44;flex:0 0 3.1em}
+.f b{font:400 17px/1.35 "Yuji Syuku","Shippori Mincho B1",serif;font-weight:400}
+.f:hover{background:rgba(184,50,42,.08)}
+.f.mk:after{content:"";position:absolute;inset:-2px -3px;border:2.5px solid rgba(184,50,42,.85);border-radius:50% 46% 52% 44%;transform:rotate(-2deg);pointer-events:none}
+.f.bleed b{color:#a01e14;text-shadow:0 0 6px rgba(200,40,30,.35)}
+.seal{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#5a4a34}
+.seal img{width:54px;height:54px;cursor:pointer;border-radius:6px}
+.seal .x{position:relative}
+.seal .x.fake:after{content:"×";position:absolute;inset:0;display:grid;place-items:center;font:800 40px serif;color:rgba(36,52,77,.45)}
+.seal .x.mk:before{content:"";position:absolute;inset:-4px;border:2.5px solid rgba(184,50,42,.85);border-radius:50%;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:3px 10px;border-radius:999px;border:1px solid rgba(27,23,18,.3);font:400 16px "Yuji Syuku",serif;cursor:pointer;position:relative;background:rgba(255,255,255,.25)}
+.chip.mk{border-color:var(--shu);box-shadow:0 0 0 2px rgba(184,50,42,.5)}
+.chip.bark{animation:bark .5s 3}
+@keyframes bark{50%{background:rgba(255,120,80,.6)}}
+.stamp{position:absolute;right:10px;top:34px;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font:800 54px "Shippori Mincho B1",serif;pointer-events:none;animation:stamp .28s cubic-bezier(.2,1.6,.4,1) both;mix-blend-mode:multiply}
+.stamp.ok{color:#b8322a;border:5px solid #b8322a;box-shadow:inset 0 0 0 3px rgba(184,50,42,.2)}
+.stamp.ng{color:#24344d;border:5px solid #24344d;border-radius:12px}
+@keyframes stamp{from{transform:scale(2.4) rotate(-14deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:.9}}
+#ctl{padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px;background:rgba(0,0,0,.25);border-top:1px solid rgba(201,164,90,.25)}
+#asks{display:flex;gap:6px;flex-wrap:wrap}
+.q{flex:1 1 auto;padding:8px 10px;min-height:40px;border-radius:10px;border:1px solid rgba(201,164,90,.45);background:rgba(36,52,77,.55);cursor:pointer;font:700 14px "Shippori Mincho B1",serif}
+.q:hover:not(:disabled){background:rgba(60,84,120,.7)}
+.q:disabled{opacity:.35;cursor:default}
+#acts{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.st{min-height:56px;border-radius:14px;cursor:pointer;font:800 24px "Shippori Mincho B1",serif;letter-spacing:.15em;border:2px solid}
+.st.ok{background:linear-gradient(#c8463c,#7e1d17);border-color:#ffb3a6;color:#fff1ea}
+.st.ng{background:linear-gradient(#34507a,#162238);border-color:#a8bce0;color:#eef3ff}
+.st small{display:block;font:500 11px "Zen Kaku Gothic New",sans-serif;letter-spacing:0;opacity:.8}
+.st:disabled{opacity:.35;cursor:default}
+#bookB{min-height:56px;padding:0 14px;border-radius:14px;border:1px solid var(--gold);background:rgba(60,44,20,.8);cursor:pointer;font:800 15px "Shippori Mincho B1",serif}
+#bookB.new{box-shadow:0 0 0 3px rgba(201,164,90,.6)}
+/* 規則帳 */
+#book{position:fixed;inset:0;z-index:6;display:none;background:rgba(10,8,6,.75);overflow:auto;padding:20px 12px}
+#book.on{display:grid}
+#book .pg{margin:auto;max-width:620px;width:100%;background:var(--paper);color:var(--sumi);border-radius:6px;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#book h3{margin:0 0 4px;font:800 22px "Shippori Mincho B1",serif;letter-spacing:.2em;text-align:center}
+#book .today{text-align:center;color:#6a5a44;margin-bottom:10px}
+#book ol{margin:0 0 10px;padding-left:1.5em}
+#book li{margin:5px 0}
+#book li.nw{color:#a01e14}
+#book .seals{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+#book .seals div{text-align:center;font-size:12px}
+#book .seals img{width:58px;height:58px;display:block;margin:0 auto 2px}
+#book .wanted{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+#book .wanted div{text-align:center;font-size:12.5px;max-width:150px}
+#book .wanted img{width:120px;height:120px;display:block;margin:0 auto 4px;border:1px solid rgba(0,0,0,.3);border-radius:4px}
+#book .close{display:block;margin:10px auto 0}
+/* 画面 */
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 14px;background:radial-gradient(ellipse at 50% 40%,rgba(40,30,20,.78),rgba(10,8,6,.95));z-index:6}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:660px;width:100%;text-align:center}
+h1{font:800 clamp(64px,16vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.12em;color:#fff0d2;text-shadow:0 0 30px rgba(201,164,90,.45),0 4px 0 #5a1a14}
+h2{font:800 clamp(28px,6.5vw,42px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#fff0d2;text-shadow:0 0 20px rgba(201,164,90,.35)}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.2em;color:var(--gold);margin:12px 0 18px}
+.story{color:#e8dcc0;margin:0 auto 16px;max-width:32em;text-wrap:pretty}
+.go{padding:12px 30px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(#a8342a,#5a1610);color:var(--ink);cursor:pointer;box-shadow:0 0 20px rgba(201,164,90,.2)}
+.go:hover,.go:focus-visible{background:linear-gradient(#c8463c,#7a1e16);outline:none}
+.go.alt{background:linear-gradient(#2e3e58,#141c2c)}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:13.5px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.rule{background:var(--paper);color:var(--sumi);border-radius:6px;padding:12px 16px;margin:0 auto 14px;max-width:30em;text-align:left;font-size:15px}
+.rule b{color:#a01e14}
+.rule .wanted{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.rule .wanted div{text-align:center;font-size:12.5px}
+.rule .wanted img{width:110px;height:110px;display:block;border:1px solid rgba(0,0,0,.3);border-radius:4px;margin:0 auto 3px}
+.log{text-align:left;max-width:32em;margin:0 auto 12px;font-size:14.5px}
+.log div{padding:3px 0;border-bottom:1px dashed rgba(201,164,90,.2)}
+.log .bad{color:#ffb1a2}.log .good{color:#bfe8b8}.log .gold{color:#ffe0a0}
+#tcv{width:100%;max-width:640px;height:auto;aspect-ratio:640/200;display:block;margin:6px auto 10px;border-radius:8px}
+.money{font:800 clamp(16px,4.4vw,20px) "Shippori Mincho B1",serif;color:var(--gold);margin:4px 0 8px}
+.ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:8px 0 14px}
+.up{padding:10px;border-radius:12px;border:1px solid rgba(201,164,90,.4);background:linear-gradient(170deg,#3a2a1a,#1c140c);cursor:pointer;text-align:left}
+.up b{display:block;font:800 16px "Shippori Mincho B1",serif;color:#ffe9bf}
+.up span{display:block;font-size:12.5px;color:var(--dim)}
+.up em{font-style:normal;font:800 14px "Shippori Mincho B1",serif;color:var(--gold)}
+.up:disabled{opacity:.4;cursor:default}
+.up.own{border-color:#8fc48a;opacity:.6}
+.stats{display:flex;gap:10px;justify-content:center;margin:12px 0}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(201,164,90,.3);border-radius:12px;padding:8px 14px;min-width:92px}
+.stats b{display:block;font:800 26px "Shippori Mincho B1",serif;color:#ffe9bf}
+.stats span{font-size:12px;color:var(--dim)}
+.share{white-space:pre-wrap;text-align:left;display:inline-block;margin:6px auto 12px;padding:10px 14px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(201,164,90,.3);font:14px/1.5 ui-monospace,monospace}
+@media(max-width:600px){.f b{font-size:16px}#docs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}.card{padding:8px 9px}.f i{flex-basis:2.6em}.stamp{width:76px;height:76px;font-size:44px;right:6px}.q{font-size:13px;padding:6px 6px;min-height:36px}.st{min-height:50px;font-size:21px}#bookB{min-height:50px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><span class="d" id="hDay">一日目</span><span class="dt" id="hDate">卯月十日</span><span class="mon" id="hMon">0文</span><span id="strikes"></span></div>
+<div id="sun"><b id="sunB"></b></div>
+<div id="say"></div>
+<div id="toast"></div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div id="desk">
+  <div id="docs"></div>
+  <div id="ctl">
+    <div id="asks"><button class="q" data-q="home">どこから来た</button><button class="q" data-q="dest">どこへ行く</button><button class="q" data-q="use">用向きは</button><button class="q" id="insp">荷を改める</button></div>
+    <div id="acts"><button class="st ok" id="pass">通<small>A</small></button><button class="st ng" id="deny">止<small>D</small></button><button id="bookB">規則帳</button></div>
+  </div>
+</div>
+
+<div id="book"><div class="pg" id="bookPg"></div></div>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>関所</h1>
+  <div class="sub">SEKISHO ・ 通すか、止めるか</div>
+  <p class="story">峠の関所に新しく着任した。旅人の<b>手形</b>を照らし合わせ、判を押す。通した商人や職人は麓の宿場に店を開き、町が育つ。だが手形の正しい者の中にも、嘘をつく<b>密偵</b>が紛れている。七日のあいだ、町を守れ。</p>
+  <div class="row"><button class="go" id="daily">今日の関所</button><button class="go alt" id="free">ふつうの関所</button></div>
+  <div class="keys"><span><b>A</b> 通す</span><span><b>D</b> 止める</span><span><b>1 2 3</b> 問う</span><span><b>E</b> 荷改め</span><span><b>B</b> 規則帳</span><span>手形の項目を押すと<b>印</b>（指摘）</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sDay"><div class="panel">
+  <h2 id="dT">一日目</h2>
+  <p class="story" id="dS"></p>
+  <div class="rule" id="dR"></div>
+  <button class="go" id="open">関を開ける</button>
+</div></div>
+
+<div class="scr" id="sNight"><div class="panel">
+  <h2 id="nT">一日目の夜</h2>
+  <div class="log" id="nLog"></div>
+  <canvas id="tcv" width="640" height="200"></canvas>
+  <div class="small" id="nPop" style="margin-top:0"></div>
+  <div class="money" id="nMon"></div>
+  <div class="small" style="margin:0">番所の普請（町の蓄えから払う）</div>
+  <div class="ups" id="ups"></div>
+  <button class="go" id="nextDay">夜が明ける</button>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="eT">結末</h2><p class="story" id="eS"></p>
+  <canvas id="ecv" width="640" height="200" style="width:100%;max-width:640px;height:auto;aspect-ratio:640/200;display:block;margin:0 auto 6px;border-radius:8px"></canvas>
+  <div class="stats"><div><b id="eP">0</b><span>町の人口</span></div><div><b id="eA">0</b><span>正しい裁き</span></div><div><b id="eC">0</b><span>捕らえた密偵</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="copy">結果をコピー</button><button class="go alt" id="again">もう一度</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+const TAU=Math.PI*2,R=Math.random;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const today=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const fmtN=n=>n>=1e8?(n/1e8).toFixed(2)+'億':n>=1e5?(n/1e4).toFixed(1)+'万':Math.round(n).toLocaleString();
+const KN=['〇','一','二','三','四','五','六','七','八','九','十'];
+const kan=n=>n<=10?KN[n]:n<20?'十'+KN[n-10]:n%10===0?KN[n/10]+'十':KN[Math.floor(n/10)]+'十'+KN[n%10];
+let W=0,H=0,DPR=1,PORT=true,SC={x:0,y:0,w:0,h:0};
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);PORT=W<H*1.05;
+  if(PORT){SC={x:0,y:0,w:W,h:Math.round(Math.min(H*.38,W*.9))}}else{SC={x:0,y:0,w:Math.round(W*.46),h:H}}
+  cv.width=Math.round(SC.w*DPR);cv.height=Math.round(SC.h*DPR);cv.style.width=SC.w+'px';cv.style.height=SC.h+'px';
+  const d=$('desk').style;if(PORT){d.left='0';d.top=SC.h+'px';d.width=W+'px';d.height=(H-SC.h)+'px'}else{d.left=SC.w+'px';d.top='0';d.width=(W-SC.w)+'px';d.height=H+'px'}
+  const s=$('sun').style;s.left='10px';s.width=(SC.w-20)+'px';s.top=(PORT?SC.h-12:SC.h-14)+'px';
+  bgDirty=true}
+let bgDirty=true;
+addEventListener('resize',resize);
+
+// ============ 音 ============
+let AC=null,MG,SFX,MUS,REV,NB,muted=false,bgT=0,bgS=0;
+try{muted=localStorage.getItem('seki_mute')==='1'}catch(e){}
+const now=()=>AC?AC.currentTime:0;
+function initAudio(){if(AC){AC.resume();return}
+  try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(AC.destination);
+  MG=AC.createGain();MG.gain.value=muted?0:.8;MG.connect(comp);
+  const n=AC.sampleRate*2.2,ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(R()*2-1)*Math.pow(1-i/n,2.6)}
+  REV=AC.createConvolver();REV.buffer=ir;const rg=AC.createGain();rg.gain.value=.35;REV.connect(rg);rg.connect(MG);
+  SFX=AC.createGain();SFX.gain.value=.9;SFX.connect(MG);MUS=AC.createGain();MUS.gain.value=.3;MUS.connect(MG);
+  NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);{const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1}
+  bgT=now()+.3;setInterval(bgm,50)}
+function tone(type,f0,f1,dur,vol,{t=now(),send=0,att=.004,dest=SFX,vib=0}={}){if(!AC)return;const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  if(vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f0*vib,t+dur*.6);l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+att+dur+.05)}
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+att);gn.gain.exponentialRampToValueAtTime(.0001,t+att+dur);o.connect(gn);gn.connect(dest);if(send){const s=AC.createGain();s.gain.value=send;gn.connect(s);s.connect(REV)}o.start(t);o.stop(t+att+dur+.05)}
+function noise(dur,vol,ft,f0,f1,{q=1,t=now(),dest=SFX,att=.003}={}){if(!AC)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();s.buffer=NB;s.loop=true;f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+att);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(gn);gn.connect(dest);s.start(t,R()*.5);s.stop(t+dur+.05)}
+const thr={};const ok=(k,ms)=>{const n=performance.now();if((thr[k]||0)>n)return false;thr[k]=n+ms;return true};
+const mid=n=>440*Math.pow(2,(n-69)/12);
+const MIYAKO=[0,1,5,7,8];const mn=i=>57+12*Math.floor(i/5)+MIYAKO[((i%5)+5)%5];
+const sfx={
+  paper(){noise(.12,.05,'bandpass',2400,1200,{q:.8})},
+  stamp(ok){tone('sine',120,45,.22,.4);noise(.12,.2,'lowpass',900,120);tone('triangle',ok?mid(69):mid(57),0,.25,.03,{t:now()+.06,send:.4})},
+  ask(){tone('triangle',mid(mn(7)),0,.12,.03,{send:.3})},
+  coin(){[0,1].forEach(i=>tone('triangle',mid(88+i*5),0,.16,.03,{t:now()+i*.06,send:.3}))},
+  scold(){tone('sine',80,50,.5,.3);noise(.3,.1,'lowpass',400,80);tone('sawtooth',mid(50),0,.6,.025,{t:now()+.1});tone('sawtooth',mid(51),0,.6,.025,{t:now()+.1})},
+  bark(){[0,.22].forEach(d=>{tone('square',520,260,.09,.05,{t:now()+d});noise(.08,.05,'bandpass',900,500,{t:now()+d,q:3})})},
+  gate(){noise(.8,.05,'bandpass',300,180,{q:6,att:.1})},
+  bell(){[0,.02].forEach((d,i)=>tone('sine',mid(45+i*12),0,4,.12/(i+1),{t:now()+d,send:.7,att:.01}))},
+  good(){[0,5,7].forEach((d,i)=>tone('triangle',mid(69+d),0,.3,.035,{t:now()+i*.07,send:.4}))},
+  spy(){[0,1,0,-4].forEach((d,i)=>tone('triangle',mid(64+d),0,.3,.04,{t:now()+i*.1,send:.5}))},
+};
+// 尺八風の旋律と風（控えめ）
+function bgm(){if(!AC||AC.state!=='running'||!musicOn)return;while(bgT<now()+.2){const t=bgT;
+  if(R()<.5){const i=bgS=clamp(bgS+((R()*5|0)-2),2,11);const d=.6+R()*1.4;tone('sine',mid(mn(i)),0,d,.035,{t,att:.25,send:.6,dest:MUS,vib:.012});tone('triangle',mid(mn(i)),0,d*.6,.006,{t,att:.3,dest:MUS})}
+  if(R()<.12)noise(2.5,.012,'bandpass',500+R()*500,300,{q:2,t,att:.8,dest:MUS});
+  bgT+=.7+R()*.8}}
+let musicOn=false;
+function setMute(m){muted=m;try{localStorage.setItem('seki_mute',m?'1':'0')}catch(e){}$('mute').style.opacity=m?.45:1;$('mute').textContent=m?'無':'音';if(MG)MG.gain.setTargetAtTime(m?0:.8,now(),.05)}
+
+// ============ 世界の決まり ============
+const DAYS=7;
+const QUEUE=[6,7,8,8,9,9,10];
+const SPIES=[0,0,0,1,1,2,2];
+const DAYLEN=150;
+const dateOf=d=>9+d;               // 一日目＝卯月十日
+const dstr=n=>'卯月'+kan(n)+'日';
+const PROV=['武蔵','相模','駿河','甲斐','信濃','越後','尾張','近江','伊勢','上野','美濃','下総'];
+const DEST=['江戸','京','大坂','伊勢','日光','善光寺','江戸','名古屋'];
+const OFFICES=[
+  {id:'machi',n:'町奉行',k:'町',sh:'circle',fk:'叮'},
+  {id:'jisha',n:'寺社奉行',k:'寺',sh:'oct',fk:'侍'},
+  {id:'dai',n:'代官所',k:'代',sh:'square',fk:'伐'},
+  {id:'sho',n:'庄屋',k:'庄',sh:'gourd',fk:'圧'}];
+const SHAPES=['circle','oct','square','gourd'];
+const OCC=[
+  {id:'kusuri',n:'薬売り',sex:'m',goods:['丸薬','膏薬','薬箱'],shop:'薬屋',sk:'薬',ans:'薬の行商でございます',of:'machi',w:3},
+  {id:'gofuku',n:'呉服商',sex:'m',goods:['反物','帯'],shop:'呉服屋',sk:'呉',ans:'反物を商いに参ります',of:'machi',w:2},
+  {id:'koma',n:'小間物売り',sex:'a',goods:['櫛','簪','紅'],shop:'小間物屋',sk:'小',ans:'櫛や簪を売り歩いております',of:'machi',w:2},
+  {id:'daiku',n:'大工',sex:'m',goods:['鉋','鑿','墨壺'],shop:'普請場',sk:'大',ans:'普請の仕事を探しに',of:'machi',w:2},
+  {id:'kaji',n:'鍛冶',sex:'m',goods:['鎚','やっとこ'],shop:'鍛冶屋',sk:'鍛',ans:'鍛冶の腕を売りに参ります',of:'dai',w:2},
+  {id:'sou',n:'僧',sex:'m',goods:['経本','数珠'],shop:'寺',sk:'寺',ans:'修行の旅でございます',of:'jisha',w:2},
+  {id:'junrei',n:'巡礼',sex:'a',goods:['納経帳','鈴'],shop:null,ans:'お参りの旅でございます',of:'jisha',w:2},
+  {id:'hikyaku',n:'飛脚',sex:'m',goods:['封書','状箱'],shop:'飛脚問屋',sk:'飛',ans:'急ぎの文を届けに',of:'machi',w:2},
+  {id:'hyaku',n:'百姓',sex:'a',goods:['米','干し柿'],shop:'茶屋',sk:'茶',ans:'親類を訪ねに参ります',of:'sho',w:3},
+  {id:'ronin',n:'浪人',sex:'m',goods:['刀','握り飯'],shop:'用心棒',sk:'用',ans:'仕官の口を探しております',of:'dai',w:1},
+  {id:'gei',n:'旅芸人',sex:'a',goods:['三味線','扇'],shop:'芝居小屋',sk:'芝',ans:'芝居の巡業でございます',of:'machi',w:2},
+];
+const TRADE=new Set(['kusuri','gofuku','koma','daiku','kaji','gei']);
+const COMMON=['手拭い','草鞋','握り飯','財布','煙管','笠','竹筒'];
+const MN=['与吉','源太','伊之助','茂平','清次','嘉助','権兵衛','仙蔵','卯之吉','半次郎','長八','弥七','佐吉','文吉','亀蔵','藤助','留吉','市松','彦六','新三'];
+const FN=['おはる','おきく','お栄','おみつ','おせん','おりん','お志乃','おとき','おふく','お糸','おその','おまさ'];
+const RN=['榊 源之丞','片桐 主水','真壁 兵庫','柘植 十内','三輪 左近','戸田 隼人'];
+const SN=['了念','慈海','宗円','玄達','道覚','恵心'];
+const AGES=['若','中年','老'];
+const FEATS=['なし','左頬にほくろ','右目に傷','太い眉','口ひげ'];
+const KIMONO=['#4a5a6e','#6b4a32','#3e5a44','#7a3b30','#5a4a6a','#806a3a','#2e3c52','#5e5e52','#8a5a4a'];
+const SKIN=['#e8c4a0','#d8b08a','#c99a74'];
+const SHAPE=['丸顔','面長','角顔'];
+const RULES=[
+  {d:1,t:'手形の<b>期限</b>が今日より前なら止める。'},
+  {d:1,t:'手形の<b>印</b>は規則帳の四つと形も字も同じであること。'},
+  {d:2,t:'手形の<b>人相</b>（年頃・特徴）が本人と違えば止める。'},
+  {d:3,t:'女は<b>女手形</b>が要る。名が手形と違っても止める。'},
+  {d:3,t:'<b>江戸へ向かう者</b>の荷に<b>鉄砲</b>があれば止める（入り鉄砲）。'},
+  {d:4,t:'<b>密偵</b>が紛れる。問いへの答えが手形と食い違えば止める。'},
+  {d:4,t:'<b>飛脚でない者の封書</b>は密書の恐れ。止める。'},
+  {d:5,t:'<b>手配書</b>の者は名を変えていても止める。'},
+  {d:6,t:'商人・職人・芸人は<b>鑑札</b>が要る。商いが手形の用向きと違えば止める。'},
+];
+const DAYNOTE=['着任の朝。まずは手形の期限と印を見よ。','人相書きの通りの顔か、よく見比べよ。','入り鉄砲に出女。荷を改め、女手形を確かめよ。','手形の正しい者の中に密偵が紛れ始めた。落ち着かぬ者には問え。','押し込みの一味が峠を越えるという。手配書を見よ。','商いの者には鑑札を求めることになった。','七日目。人の多い日だ。全てを見よ。'];
+const FAULT_MSG={exp:'期限切れの手形',seal:'偽の印',face:'人相の違う者',onna:'女手形の不備',gun:'江戸へ向かう鉄砲',wanted:'手配書の者',kansatsu:'鑑札の不備',lie:'答えの食い違う者',letter:'飛脚でない者の封書'};
+
+// ============ 旅人の生成 ============
+function wpick(r,a){let s=0;for(const o of a)s+=o.w;let x=r()*s;for(const o of a){x-=o.w;if(x<0)return o}return a[a.length-1]}
+function mkFace(r,sex,occ,age,feat){return{skin:pick(r,SKIN),shape:Math.floor(r()*3),kimono:pick(r,KIMONO),kim2:pick(r,KIMONO),pat:Math.floor(r()*3),age,feat,sex,hair:occ==='sou'?'bald':occ==='ronin'?'ronin':sex==='f'?'shimada':occ==='junrei'?'kasa':occ==='hikyaku'?'hachi':'mage',eye:r()*.3,brow:r()*.4}}
+function sigOf(f){return f.age+'|'+f.feat+'|'+f.shape+'|'+(f.hair==='kasa'||f.hair==='hachi'?'mage':f.hair)}
+function genWanted(r,day){const out=[];const crimes=['押し込み','火付け','人斬り','騙り'];const nick=['鼬の辰','赤目の勘八','闇夜の伝蔵','狐の小平','般若のお吟','鬼灯の千代'];
+  const used=new Set();for(let i=0;i<2;i++){const sex=r()<.2?'f':'m';const occ=sex==='f'?pick(r,['koma','gei','hyaku']):pick(r,['kusuri','daiku','kaji','hyaku','gofuku']);
+    const f=mkFace(r,sex,occ,pick(r,AGES),pick(r,sex==='f'?FEATS.slice(1,4):FEATS.slice(1)));
+    const nk=pick(r,(sex==='f'?nick.slice(4):nick.slice(0,4)).filter(x=>!used.has(x)));used.add(nk);
+    out.push({nick:nk,crime:pick(r,crimes),face:f,occ})}
+  return out}
+function genDay(seed,day){
+  const r=rng(seed*7919+day*104729);const n=QUEUE[day-1];const T=dateOf(day);
+  const wanted=day>=5?genWanted(r,day):[];const wsig=new Set(wanted.map(w=>sigOf(w.face)));
+  const spyAt=new Set();while(spyAt.size<SPIES[day-1]){spyAt.add(1+Math.floor(r()*(n-1)))}
+  const faultP=[.3,.38,.42,.4,.42,.45,.45][day-1];
+  const list=[];
+  for(let i=0;i<n;i++){
+    const occ=wpick(r,OCC);let sex=occ.sex==='a'?(r()<.5?'f':'m'):occ.sex;if(day<3&&sex==='f'&&r()<.5)sex='m';
+    const name=occ.id==='ronin'?pick(r,RN):occ.id==='sou'?pick(r,SN):sex==='f'?pick(r,FN):pick(r,MN);
+    const age=pick(r,AGES);let feat=pick(r,FEATS);if(sex==='f'&&feat==='口ひげ')feat='なし';
+    const face=mkFace(r,sex,occ.id,age,feat);
+    let guard=0;while(wsig.has(sigOf(face))&&guard++<9){face.feat=pick(r,sex==='f'?FEATS.slice(0,4):FEATS);}
+    const office=OFFICES.find(o=>o.id===occ.of);
+    const prov=pick(r,PROV);let dest=pick(r,DEST);
+    const doc={name,prov,dest,use:occ.n,exp:T+Math.floor(r()*9),age,feat:face.feat,office:office.id,seal:{k:office.k,sh:office.sh}};
+    const cargo=[pick(r,COMMON),pick(r,COMMON.filter(c=>c!==COMMON[0])),...occ.goods.slice(0,1+Math.floor(r()*occ.goods.length))];
+    const t={i,occ:occ.id,occN:occ.n,sex,name,face,doc,cargo:[...new Set(cargo)],onna:null,kansatsu:null,
+      ans:{home:prov+'から参りました',dest:dest+'へ参ります',use:occ.ans},nervous:r()<.15,fault:null,spy:false,tell:null,wanted:null,opens:!!occ.shop&&r()<.65};
+    if(sex==='f'&&day>=3)t.onna={name,office:'machi',seal:{k:'町',sh:'circle'}};
+    if(TRADE.has(occ.id)&&day>=6)t.kansatsu={name,trade:occ.n,goods:occ.goods.slice(0,2).join('・')};
+    // 不備を一つ仕込む
+    if(spyAt.has(i)){t.spy=true;t.nervous=r()<.7;t.opens=false;
+      const tells=['home','dest','use','letter'];t.tell=pick(r,tells);
+      if(t.tell==='home')t.ans.home=pick(r,PROV.filter(p=>p!==prov))+'から参りました';
+      if(t.tell==='dest')t.ans.dest=pick(r,DEST.filter(p=>p!==dest))+'へ参ります';
+      if(t.tell==='use'){const o2=pick(r,OCC.filter(o=>o.id!==occ.id&&o.ans!==occ.ans));t.ans.use=o2.ans}
+      if(t.tell==='letter'){if(occ.id==='hikyaku'){t.tell='home';t.ans.home=pick(r,PROV.filter(p=>p!==prov))+'から参りました'}else t.cargo.splice(1+Math.floor(r()*t.cargo.length),0,'封書')}
+      t.fault=t.tell==='letter'?'letter':'lie';
+    }else if(r()<faultP){
+      const opts=['exp','seal'];if(day>=2)opts.push('face','face');if(day>=3){if(sex==='f')opts.push('onna','onna');opts.push('gun')}
+      if(day>=5&&(face.hair==='mage'||face.hair==='shimada')&&wanted.some(w=>w.face.sex===sex))opts.push('wanted','wanted');if(day>=6&&t.kansatsu)opts.push('kansatsu','kansatsu');
+      const f=pick(r,opts);t.fault=f;t.opens=false;
+      if(f==='exp')doc.exp=T-1-Math.floor(r()*5);
+      if(f==='seal'){if(r()<.5){doc.seal.sh=pick(r,SHAPES.filter(s=>s!==doc.seal.sh))}else doc.seal.k=office.fk}
+      if(f==='face'){if(r()<.5){doc.age=pick(r,AGES.filter(a=>a!==face.age))}else{doc.feat=pick(r,FEATS.filter(x=>x!==face.feat&&!(sex==='f'&&x==='口ひげ')))}}
+      if(f==='onna'){if(r()<.5)t.onna=null;else t.onna.name=pick(r,FN.filter(x=>x!==name))}
+      if(f==='gun'){doc.dest='江戸';t.ans.dest='江戸へ参ります';t.cargo.splice(1,0,'鉄砲')}
+      if(f==='wanted'){const w=pick(r,wanted.filter(w=>w.face.sex===sex));const wf=w.face;Object.assign(face,{age:wf.age,feat:wf.feat,shape:wf.shape,skin:wf.skin,eye:wf.eye,brow:wf.brow});doc.age=wf.age;doc.feat=wf.feat;t.wanted=w.nick}
+      if(f==='kansatsu'){if(r()<.5)t.kansatsu=null;else t.kansatsu.trade=pick(r,OCC.filter(o=>TRADE.has(o.id)&&o.id!==occ.id)).n}
+    }
+    if(!t.spy&&t.fault!=='gun'&&t.cargo.includes('鉄砲'))t.cargo=t.cargo.filter(c=>c!=='鉄砲');
+    list.push(t)}
+  return{list,wanted}}
+// 実際の判定（規則にもとづく正解）
+function truthFaults(t,day){const T=dateOf(day),f=[];const d=t.doc;
+  if(d.exp<T)f.push('exp');
+  const of=OFFICES.find(o=>o.id===d.office);if(d.seal.k!==of.k||d.seal.sh!==of.sh)f.push('seal');
+  if(day>=2&&(d.age!==t.face.age||d.feat!==t.face.feat))f.push('face');
+  if(day>=3&&t.sex==='f'&&(!t.onna||t.onna.name!==d.name))f.push('onna');
+  if(day>=3&&d.dest==='江戸'&&t.cargo.includes('鉄砲'))f.push('gun');
+  if(day>=4&&t.spy)f.push(t.fault);
+  if(day>=5&&t.wanted)f.push('wanted');
+  if(day>=6&&TRADE.has(t.occ)&&(!t.kansatsu||t.kansatsu.trade!==d.use))f.push('kansatsu');
+  return f}
+// 指摘の当たり（どの項目を押せば正しい指摘か）
+const FAULT_FIELDS={exp:['exp'],seal:['seal'],face:['age','feat','face'],onna:['onna','name'],gun:['cargo:鉄砲','dest'],wanted:['face'],kansatsu:['kansatsu','use'],lie:['ans:home','ans:dest','ans:use'],letter:['cargo:封書']};
+
+// ============ 町 ============
+const UPS=[
+  {id:'hidokei',k:'日',n:'日時計',d:'一日の刻が30秒のびる',c:220},
+  {id:'cha',k:'茶',n:'番茶',d:'問いと荷改めが速くなる',c:180},
+  {id:'mushi',k:'虫',n:'虫眼鏡',d:'期限切れの日付が赤く滲む',c:300},
+  {id:'inei',k:'印',n:'印影帳',d:'偽の印に薄い×が浮かぶ',c:340},
+  {id:'inu',k:'犬',n:'番犬',d:'荷の鉄砲と封書に吠える',c:380},
+  {id:'tsuke',k:'届',n:'付け届け',d:'叱責を一つ消す',c:260,rep:1.6},
+  {id:'matsuri',k:'祭',n:'宿場の祭り',d:'町の店すべてが一段育つ',c:450,rep:1.8},
+];
+function townMult(T){const types=new Set(T.shops.filter(s=>s.lvl>0).map(s=>s.type)).size;const lv=T.shops.reduce((a,s)=>a+s.lvl,0);return(1+.1*types)*(1+.05*lv)}
+function townPop(T){let p=80;for(const s of T.shops)p+=s.lvl*24;return Math.round(p*townMult(T))}
+function townIncome(T){let s=0;for(const sh of T.shops)s+=sh.lvl*14;return Math.round(s*townMult(T))}
+
+// ============ 描画 ============
+const HAIR='#1c1814',HAIR_OLD='#a3a29a';
+function ell(c,x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()}
+function drawFace(c,x,y,S,f,o={}){
+  const t=o.t||0,old=f.age==='老',mid=f.age==='中年',hc=old?HAIR_OLD:mid&&f.feat!=='なし'&&f.hair==='ronin'?'#2a2420':HAIR;
+  const rx=[.82,.74,.84][f.shape]*S,ry=[.94,1.06,.92][f.shape]*S;
+  // 体
+  c.save();
+  c.fillStyle=f.kimono;c.beginPath();c.moveTo(x-2.4*S,y+3.6*S);c.quadraticCurveTo(x-2.2*S,y+1.5*S,x-.55*S,y+1.15*S);c.lineTo(x+.55*S,y+1.15*S);c.quadraticCurveTo(x+2.2*S,y+1.5*S,x+2.4*S,y+3.6*S);c.closePath();c.fill();
+  if(f.pat===1){c.save();c.clip();c.strokeStyle=f.kim2;c.globalAlpha=.55;c.lineWidth=S*.08;for(let i=-6;i<=6;i++){c.beginPath();c.moveTo(x+i*S*.36,y+1*S);c.lineTo(x+i*S*.4,y+3.6*S);c.stroke()}c.restore()}
+  if(f.pat===2){c.save();c.clip();c.fillStyle='rgba(255,255,255,.18)';for(let i=-5;i<=5;i++)for(let j=0;j<5;j++){c.beginPath();c.arc(x+i*S*.42+(j%2)*S*.21,y+1.4*S+j*S*.45,S*.06,0,TAU);c.fill()}c.restore()}
+  c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.moveTo(x-2.4*S,y+3.6*S);c.quadraticCurveTo(x-2.2*S,y+1.5*S,x-.55*S,y+1.15*S);c.lineTo(x-.9*S,y+3.6*S);c.fill();
+  // 襟
+  c.fillStyle=f.skin;c.beginPath();c.moveTo(x-.5*S,y+1.1*S);c.lineTo(x,y+2.3*S);c.lineTo(x+.5*S,y+1.1*S);c.fill();
+  c.strokeStyle='#efe6d4';c.lineWidth=S*.16;c.beginPath();c.moveTo(x-.58*S,y+1.12*S);c.lineTo(x+.05*S,y+2.45*S);c.moveTo(x+.58*S,y+1.12*S);c.lineTo(x-.02*S,y+2.3*S);c.stroke();
+  if(f.hair==='bald'){c.strokeStyle='#3a3530';c.lineWidth=S*.22;c.beginPath();c.moveTo(x-1.5*S,y+1.6*S);c.lineTo(x+.9*S,y+3.6*S);c.stroke()}
+  // 首
+  c.fillStyle=f.skin;c.fillRect(x-.34*S,y+.5*S,.68*S,.8*S);c.fillStyle='rgba(0,0,0,.12)';c.fillRect(x-.34*S,y+.5*S,.68*S,.25*S);
+  // 後ろ髪
+  if(f.hair==='shimada'){ell(c,x,y-.15*S,rx*1.12,ry*1.02,hc);ell(c,x-.95*S,y-.25*S,.42*S,.55*S,hc);ell(c,x+.95*S,y-.25*S,.42*S,.55*S,hc);ell(c,x,y+.55*S,.55*S,.3*S,hc)}
+  if(f.hair==='ronin'){ell(c,x,y-.18*S,rx*1.1,ry*1.02,hc);ell(c,x,y+.55*S,.62*S,.35*S,hc)}
+  // 耳
+  ell(c,x-rx*.98,y+.05*S,.14*S,.22*S,f.skin);ell(c,x+rx*.98,y+.05*S,.14*S,.22*S,f.skin);
+  // 顔
+  c.fillStyle=f.skin;c.beginPath();if(f.shape===2&&c.roundRect){c.roundRect(x-rx,y-ry,rx*2,ry*2,S*.5)}else c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();
+  const gr=c.createRadialGradient(x-rx*.3,y-ry*.4,S*.1,x,y,ry*1.1);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.14)');c.fillStyle=gr;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();
+  // 髪
+  if(f.hair==='mage'||f.hair==='hachi'){
+    c.fillStyle='rgba(120,140,160,.22)';c.beginPath();c.ellipse(x,y-ry*.55,rx*.72,ry*.42,0,Math.PI,TAU);c.fill();
+    c.fillStyle=hc;for(const sd of[-1,1]){c.beginPath();c.moveTo(x+sd*rx*1.02,y+.2*S);c.quadraticCurveTo(x+sd*rx*1.08,y-ry*.75,x+sd*rx*.55,y-ry*.88);c.lineTo(x+sd*rx*.62,y-ry*.55);c.quadraticCurveTo(x+sd*rx*.86,y-ry*.2,x+sd*rx*.8,y+.12*S);c.fill()}
+    c.beginPath();if(c.roundRect)c.roundRect(x-.13*S,y-ry-.28*S,.26*S,.62*S,.12*S);else c.rect(x-.13*S,y-ry-.28*S,.26*S,.62*S);c.fill();
+    c.fillRect(x-.18*S,y-ry+.18*S,.36*S,.12*S);
+    if(f.hair==='hachi'){c.fillStyle='#f2efe6';c.beginPath();c.moveTo(x-rx*1.03,y-ry*.38);c.quadraticCurveTo(x,y-ry*.55,x+rx*1.03,y-ry*.38);c.lineTo(x+rx*1.03,y-ry*.22);c.quadraticCurveTo(x,y-ry*.4,x-rx*1.03,y-ry*.22);c.fill()}
+  }
+  if(f.hair==='ronin'){c.fillStyle=hc;c.beginPath();c.moveTo(x-rx*1.04,y+.1*S);c.quadraticCurveTo(x-rx*1.15,y-ry*1.15,x,y-ry*1.08);c.quadraticCurveTo(x+rx*1.15,y-ry*1.15,x+rx*1.04,y+.1*S);
+    for(let i=4;i>=-4;i--){c.lineTo(x+i*rx*.24,y-ry*.42+((i&1)?.14*S:0))}c.fill();
+    c.fillStyle='rgba(40,34,30,.35)';for(let i=0;i<40;i++){const a=Math.PI*.15+i/40*Math.PI*.7,rr=ry*.86;c.fillRect(x+Math.cos(a)*rx*.8-1,y+Math.sin(a)*rr-1,S*.04,S*.04)}}
+  if(f.hair==='bald'){c.fillStyle='rgba(255,255,255,.22)';c.beginPath();c.ellipse(x-rx*.25,y-ry*.65,rx*.3,ry*.14,-.3,0,TAU);c.fill()}
+  if(f.hair==='shimada'){c.fillStyle=hc;c.beginPath();c.moveTo(x-rx*1.05,y+.1*S);c.quadraticCurveTo(x-rx*1.1,y-ry*1.05,x,y-ry*1.02);c.quadraticCurveTo(x+rx*1.1,y-ry*1.05,x+rx*1.05,y+.1*S);c.quadraticCurveTo(x+rx*.8,y-ry*.5,x,y-ry*.62);c.quadraticCurveTo(x-rx*.8,y-ry*.5,x-rx*1.05,y+.1*S);c.fill();
+    ell(c,x,y-ry-.38*S,.72*S,.42*S,hc);ell(c,x,y-ry-.38*S,.28*S,.3*S,'rgba(255,255,255,.06)');
+    c.fillStyle='#c9a45a';c.beginPath();c.ellipse(x,y-ry-.08*S,.5*S,.16*S,0,Math.PI,TAU);c.fill();c.fillStyle='#8a2a20';c.beginPath();c.ellipse(x,y-ry-.08*S,.36*S,.1*S,0,Math.PI,TAU);c.fill();
+    c.strokeStyle='#d8c070';c.lineWidth=S*.05;c.beginPath();c.moveTo(x+.4*S,y-ry-.5*S);c.lineTo(x+1.05*S,y-ry-.85*S);c.stroke();ell(c,x+1.08*S,y-ry-.87*S,.08*S,.08*S,'#b8322a')}
+  // 皺
+  if(old){c.strokeStyle='rgba(90,60,40,.4)';c.lineWidth=S*.03;for(let i=0;i<3;i++){c.beginPath();c.moveTo(x-.35*S,y-ry*.45+i*S*.1);c.quadraticCurveTo(x,y-ry*.5+i*S*.1,x+.35*S,y-ry*.45+i*S*.1);c.stroke()}
+    c.beginPath();c.moveTo(x-.3*S,y+.25*S);c.quadraticCurveTo(x-.42*S,y+.45*S,x-.32*S,y+.62*S);c.moveTo(x+.3*S,y+.25*S);c.quadraticCurveTo(x+.42*S,y+.45*S,x+.32*S,y+.62*S);c.stroke()}
+  // 眉と目
+  const blink=((t*.37+f.eye*7)%4)<.08;const nerv=o.nervous?Math.sin(t*2.7+f.eye*9):0;
+  const dx=(o.nervous?(nerv>.3?.07:nerv<-.3?-.07:0):0)*S+(o.look||0)*S*.05;
+  const thick=f.feat==='太い眉',fem=f.sex==='f';
+  c.strokeStyle=old?'#8a8880':HAIR;c.lineCap='round';c.lineWidth=S*(thick?.12:fem?.035:.06);
+  for(const sd of[-1,1]){c.beginPath();c.moveTo(x+sd*.18*S,y-.26*S-(o.nervous?.03*S:0));c.quadraticCurveTo(x+sd*.34*S,y-(.34+f.brow*.1)*S,x+sd*.52*S,y-.26*S+(o.nervous&&sd>0?.05*S:0));c.stroke()}
+  for(const sd of[-1,1]){const ex=x+sd*.33*S,ey=y-.04*S;
+    if(blink){c.lineWidth=S*.035;c.beginPath();c.moveTo(ex-.12*S,ey);c.lineTo(ex+.12*S,ey);c.stroke();continue}
+    ell(c,ex,ey,.13*S,.065*S,'#f4efe4');c.save();c.beginPath();c.ellipse(ex,ey,.13*S,.065*S,0,0,TAU);c.clip();ell(c,ex+dx,ey,.065*S,.065*S,'#1e1610');c.restore();
+    c.lineWidth=S*.03;c.beginPath();c.ellipse(ex,ey,.13*S,.065*S,0,Math.PI*1.05,Math.PI*1.95);c.stroke()}
+  // 鼻と口
+  c.strokeStyle='rgba(90,60,40,.55)';c.lineWidth=S*.035;c.beginPath();c.moveTo(x+.02*S,y+.05*S);c.quadraticCurveTo(x+.1*S,y+.25*S,x-.06*S,y+.3*S);c.stroke();
+  if(f.feat==='口ひげ'){c.fillStyle=old?'#b0aea6':HAIR;c.beginPath();c.moveTo(x,y+.38*S);c.quadraticCurveTo(x-.3*S,y+.33*S,x-.4*S,y+.52*S);c.quadraticCurveTo(x-.2*S,y+.45*S,x,y+.47*S);c.quadraticCurveTo(x+.2*S,y+.45*S,x+.4*S,y+.52*S);c.quadraticCurveTo(x+.3*S,y+.33*S,x,y+.38*S);c.fill()}
+  const talk=o.talk?Math.abs(Math.sin(t*14))*.09*S:0;
+  if(talk>.01*S){ell(c,x,y+.56*S,.13*S,talk,'#5a2a22')}else{c.strokeStyle=fem?'#a8443a':'rgba(80,45,35,.8)';c.lineWidth=S*(fem?.06:.04);c.beginPath();c.moveTo(x-.15*S,y+.56*S);c.quadraticCurveTo(x,y+(o.nervous?.53:.6)*S,x+.15*S,y+.56*S);c.stroke()}
+  if(fem){ell(c,x-.45*S,y+.25*S,.14*S,.08*S,'rgba(230,110,110,.22)');ell(c,x+.45*S,y+.25*S,.14*S,.08*S,'rgba(230,110,110,.22)')}
+  // 特徴
+  if(f.feat==='左頬にほくろ'){ell(c,x+.42*S,y+.3*S,.05*S,.05*S,'#2a1a10')}
+  if(f.feat==='右目に傷'){c.strokeStyle='rgba(150,50,45,.85)';c.lineWidth=S*.045;c.beginPath();c.moveTo(x-.55*S,y-.42*S);c.lineTo(x-.14*S,y+.22*S);c.stroke();c.lineWidth=S*.025;for(let i=1;i<4;i++){const px=lerp(x-.55*S,x-.14*S,i/4),py=lerp(y-.42*S,y+.22*S,i/4);c.beginPath();c.moveTo(px-.06*S,py+.03*S);c.lineTo(px+.06*S,py-.03*S);c.stroke()}}
+  // 笠
+  if(f.hair==='kasa'){c.fillStyle='#c8a25a';c.beginPath();c.moveTo(x-1.7*S,y-.42*S);c.quadraticCurveTo(x,y-1.65*S,x+1.7*S,y-.42*S);c.quadraticCurveTo(x,y-.62*S,x-1.7*S,y-.42*S);c.fill();
+    c.strokeStyle='rgba(110,80,30,.55)';c.lineWidth=S*.025;for(let i=-6;i<=6;i++){c.beginPath();c.moveTo(x,y-1.22*S);c.lineTo(x+i*.27*S,y-.48*S-Math.abs(i)*.0*S);c.stroke()}
+    c.strokeStyle='#efe6d4';c.lineWidth=S*.04;c.beginPath();c.moveTo(x-.8*S,y-.5*S);c.quadraticCurveTo(x-.8*S,y+.8*S,x,y+.95*S);c.quadraticCurveTo(x+.8*S,y+.8*S,x+.8*S,y-.5*S);c.stroke()}
+  // 汗
+  if(o.nervous&&o.sweat){const k=(t*.6)%1;c.globalAlpha=1-k;c.fillStyle='#bfe0ff';c.beginPath();const sx=x+rx*.82,sy=y-.3*S+k*.6*S;c.moveTo(sx,sy-.14*S);c.quadraticCurveTo(sx+.1*S,sy,sx,sy+.06*S);c.quadraticCurveTo(sx-.1*S,sy,sx,sy-.14*S);c.fill();c.globalAlpha=1}
+  c.restore()}
+
+// 印
+const sealCache={};
+function sealURL(k,sh,col='#b8322a'){const key=k+sh+col;if(sealCache[key])return sealCache[key];const s=120,c2=document.createElement('canvas');c2.width=c2.height=s;const c=c2.getContext('2d');
+  c.strokeStyle=col;c.fillStyle=col;c.lineWidth=7;c.beginPath();const m=s/2;
+  if(sh==='circle')c.arc(m,m,50,0,TAU);
+  else if(sh==='square')c.rect(14,14,92,92);
+  else if(sh==='oct'){for(let i=0;i<8;i++){const a=Math.PI/8+i*TAU/8;c.lineTo(m+Math.cos(a)*52,m+Math.sin(a)*52)}c.closePath()}
+  else{c.ellipse(m,38,26,24,0,0,TAU);c.moveTo(m+36,80);c.ellipse(m,80,36,30,0,0,TAU)}
+  c.stroke();c.font=`800 ${sh==='gourd'?44:58}px "Shippori Mincho B1",serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(k,m,sh==='gourd'?80:m+3);
+  // かすれ
+  c.globalCompositeOperation='destination-out';const r=rng(k.charCodeAt(0)*31+sh.length);for(let i=0;i<90;i++){c.globalAlpha=.3+r()*.5;c.beginPath();c.arc(r()*s,r()*s,1+r()*2.6,0,TAU);c.fill()}
+  return sealCache[key]=c2.toDataURL()}
+// 手配書の似顔
+function portraitURL(f){const s=240,c2=document.createElement('canvas');c2.width=c2.height=s;const c=c2.getContext('2d');
+  c.fillStyle='#e9dcc0';c.fillRect(0,0,s,s);const tmp=document.createElement('canvas');tmp.width=tmp.height=s;const tc=tmp.getContext('2d');
+  drawFace(tc,s/2,s*.46,s*.2,Object.assign({},f,{kimono:'#5a5048',pat:0}),{t:1});
+  c.filter='grayscale(1) sepia(.5) contrast(1.2)';c.drawImage(tmp,0,0);c.filter='none';
+  c.strokeStyle='rgba(60,40,20,.5)';c.lineWidth=4;c.strokeRect(4,4,s-8,s-8);return c2.toDataURL()}
+
+// 景色
+let mtn=null,gateC=null;
+function buildScene(){const w=SC.w,h=SC.h;mtn=document.createElement('canvas');mtn.width=Math.round(w*DPR);mtn.height=Math.round(h*DPR);const c=mtn.getContext('2d');c.scale(DPR,DPR);
+  const r=rng(77);const hz=h*.56;
+  [[.30,'#5a6a86',.22],[.38,'#46546c',.16],[.47,'#33405a',.1]].forEach(([y0,col,amp],li)=>{c.fillStyle=col;c.beginPath();c.moveTo(0,h);let yy=h*y0;const ph=r()*9;
+    for(let x=0;x<=w+8;x+=8){yy=h*y0-Math.sin(x/w*3.3+ph)*h*amp*.5-Math.sin(x/w*9.1+ph*2)*h*amp*.18-(r()-.5)*2;c.lineTo(x,yy)}c.lineTo(w,h);c.fill()});
+  // 杉
+  c.fillStyle='#1f2a24';for(let i=0;i<34;i++){const x=r()*w,y=hz+r()*h*.04,s=h*(.05+r()*.05);c.beginPath();c.moveTo(x,y-s*1.8);c.lineTo(x-s*.4,y);c.lineTo(x+s*.4,y);c.fill()}
+  // 地面と道
+  const gg=c.createLinearGradient(0,hz,0,h);gg.addColorStop(0,'#4a4430');gg.addColorStop(1,'#2e281c');c.fillStyle=gg;c.fillRect(0,hz,w,h-hz);
+  c.fillStyle='#8a7a5a';c.beginPath();c.moveTo(-w*.1,h*.86);c.quadraticCurveTo(w*.4,h*.66,w*.78,h*.62);c.lineTo(w*.86,h*.62);c.quadraticCurveTo(w*.5,h*.74,w*.2,h*.95);c.lineTo(-w*.1,h*.95);c.fill();
+  // 柵
+  c.strokeStyle='#3a2a1a';c.lineWidth=Math.max(2,h*.006);for(let x=w*.86;x<w;x+=h*.03){c.beginPath();c.moveTo(x,h*.63);c.lineTo(x,h*.555);c.stroke()}
+  c.beginPath();c.moveTo(w*.86,h*.575);c.lineTo(w,h*.575);c.moveTo(w*.86,h*.6);c.lineTo(w,h*.6);c.stroke();
+  for(let x=w*.7;x>w*.45;x-=h*.03){c.beginPath();c.moveTo(x,h*.6-(w*.7-x)*.0);c.lineTo(x,h*.55);c.stroke()}
+  // 冠木門
+  const gx=w*.8,gy=h*.63,gh=h*.3,gw=Math.min(w*.16,h*.3);c.fillStyle='#3e2a18';c.fillRect(gx-gw/2,gy-gh,gh*.06,gh);c.fillRect(gx+gw/2-gh*.06,gy-gh,gh*.06,gh);
+  c.fillRect(gx-gw*.68,gy-gh*.98,gw*1.36,gh*.08);c.fillRect(gx-gw/2,gy-gh*.78,gw,gh*.04);
+  c.fillStyle='#2a2018';c.beginPath();c.moveTo(gx-gw*.78,gy-gh*.98);c.lineTo(gx,gy-gh*1.16);c.lineTo(gx+gw*.78,gy-gh*.98);c.fill();
+  c.fillStyle='#e8dcc0';c.fillRect(gx-gh*.06,gy-gh*.74,gh*.12,gh*.32);c.fillStyle='#1b1712';c.font=`800 ${gh*.08}px "Shippori Mincho B1",serif`;c.textAlign='center';c.fillText('関',gx,gy-gh*.62);c.fillText('所',gx,gy-gh*.5);
+  // 番所の屋根（右手前）
+  c.fillStyle='#262018';c.beginPath();c.moveTo(w*.9,0);c.lineTo(w,0);c.lineTo(w,h*.16);c.lineTo(w*.84,h*.1);c.fill();
+  bgDirty=false}
+function skyCol(p){const K=[[0,[250,210,160],[150,170,200]],[.25,[170,200,230],[120,160,210]],[.6,[190,205,220],[110,150,200]],[.85,[240,150,90],[120,90,130]],[1,[200,90,70],[50,40,80]]];
+  let i=0;while(i<K.length-2&&p>K[i+1][0])i++;const a=K[i],b=K[i+1],k=clamp((p-a[0])/(b[0]-a[0]),0,1);
+  const m=(u,v)=>`rgb(${u.map((x,j)=>Math.round(lerp(x,v[j],k))).join(',')})`;return[m(a[2],b[2]),m(a[1],b[1])]}
+function drawScene(st){const w=SC.w,h=SC.h;if(bgDirty||!mtn)buildScene();
+  g.setTransform(DPR,0,0,DPR,0,0);const [top,bot]=skyCol(st.p);const sg=g.createLinearGradient(0,0,0,h*.56);sg.addColorStop(0,top);sg.addColorStop(1,bot);g.fillStyle=sg;g.fillRect(0,0,w,h*.6);
+  // 日
+  const sx=lerp(w*.1,w*.95,st.p),sy=h*(.42-Math.sin(st.p*Math.PI)*.3);const sgr=g.createRadialGradient(sx,sy,0,sx,sy,h*.12);sgr.addColorStop(0,'rgba(255,240,200,.95)');sgr.addColorStop(.25,'rgba(255,220,160,.5)');sgr.addColorStop(1,'rgba(255,200,140,0)');g.fillStyle=sgr;g.fillRect(sx-h*.12,sy-h*.12,h*.24,h*.24);
+  g.drawImage(mtn,0,0,w,h);
+  if(st.p>.7){g.fillStyle=`rgba(80,30,40,${(st.p-.7)*.6})`;g.fillRect(0,0,w,h)}
+  // 行列の影
+  const hz=h*.62;g.fillStyle='rgba(20,16,12,.75)';for(let i=0;i<Math.min(st.queue,8);i++){const qx=w*(.08+i*.045),qy=hz+h*.12-i*h*.012,s=h*.028*(1-i*.05);g.beginPath();g.ellipse(qx,qy-s*2.2,s*.45,s*.5,0,0,TAU);g.fill();g.fillRect(qx-s*.55,qy-s*1.8,s*1.1,s*1.8);g.beginPath();g.moveTo(qx-s*.9,qy-s*2.4);g.lineTo(qx,qy-s*3.2);g.lineTo(qx+s*.9,qy-s*2.4);g.fill()}
+  // 旅人
+  if(st.tr){const T=st.tr;const S=Math.min(w*.13,h*.15);let x=w*.42,y=h*.47,sc=1;
+    if(T.mode==='in'){x=lerp(-w*.2,x,easeO(T.k))}
+    if(T.mode==='pass'){const k=T.k;x=lerp(x,w*.8,k);y=lerp(y,h*.44,k);sc=lerp(1,.25,k)}
+    if(T.mode==='deny'){x=lerp(x,-w*.3,T.k)}
+    g.save();g.translate(x,y);g.scale(sc,sc);g.globalAlpha=T.mode==='pass'?1-T.k*.6:1;
+    drawFace(g,0,0,S,T.t.face,{t:st.time,nervous:T.t.nervous&&T.mode==='desk',sweat:true,talk:st.talk>0,look:T.mode==='desk'?0:1});g.restore();
+    st.head={x:SC.x+x,y:SC.y+y-S*1.2,S}}
+  // 帳場の縁
+  const cy=h*.84;const wg=g.createLinearGradient(0,cy,0,h);wg.addColorStop(0,'#6a4a2c');wg.addColorStop(.12,'#4a3220');wg.addColorStop(1,'#2a1c10');g.fillStyle=wg;g.fillRect(0,cy,w,h-cy);
+  g.fillStyle='rgba(255,220,170,.12)';g.fillRect(0,cy,w,2);g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,cy+(h-cy)*i/4);g.lineTo(w,cy+(h-cy)*i/4);g.stroke()}
+  // 夕暮れの灯
+  if(st.p>.75){const a=(st.p-.75)*3;const lx=w*.93,ly=h*.2;const lg=g.createRadialGradient(lx,ly,0,lx,ly,h*.15);lg.addColorStop(0,`rgba(255,190,110,${.5*a})`);lg.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=lg;g.fillRect(lx-h*.15,ly-h*.15,h*.3,h*.3);g.fillStyle=`rgba(255,220,160,${a})`;g.fillRect(lx-h*.012,ly-h*.02,h*.024,h*.04)}
+}
+const easeO=k=>1-Math.pow(1-k,3);
+
+// 町
+function drawTown(cv2,T,o={}){const c=cv2.getContext('2d'),w=cv2.width,h=cv2.height;
+  const sg=c.createLinearGradient(0,0,0,h);sg.addColorStop(0,o.fire?'#3a1410':'#141a2e');sg.addColorStop(1,o.fire?'#7a2a18':'#2a2a3a');c.fillStyle=sg;c.fillRect(0,0,w,h);
+  c.fillStyle='rgba(255,255,255,.8)';const r=rng(5);for(let i=0;i<40;i++){c.fillRect(r()*w,r()*h*.45,1.2,1.2)}
+  c.fillStyle=o.fire?'#2a1410':'#1a1e2a';c.beginPath();c.moveTo(0,h*.6);for(let x=0;x<=w;x+=20)c.lineTo(x,h*.5-Math.sin(x/w*5)*h*.08);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+  c.fillStyle='#3a3226';c.fillRect(0,h*.82,w,h*.18);
+  const shops=T.shops.slice().sort((a,b)=>a.at-b.at);const n=Math.max(shops.length,1);const bw=Math.min(78,(w-20)/Math.max(n,6));
+  let x0=(w-bw*shops.length)/2;
+  if(!shops.length){c.fillStyle='rgba(255,230,190,.6)';c.font='600 16px "Shippori Mincho B1",serif';c.textAlign='center';c.fillText('まだ店はない',w/2,h*.7)}
+  shops.forEach((s,i)=>{const x=x0+i*bw,lv=s.lvl;const bh=s.burnt&&lv<=0?h*.12:h*(.22+Math.min(lv,5)*.05);const y=h*.82-bh;
+    if(s.burnt&&lv<=0){c.fillStyle='#1a1410';c.fillRect(x+4,y+bh*.4,bw-8,bh*.6);c.strokeStyle='#0c0a08';c.lineWidth=3;c.beginPath();c.moveTo(x+8,y+bh);c.lineTo(x+14,y);c.moveTo(x+bw-10,y+bh);c.lineTo(x+bw-18,y+bh*.2);c.stroke();return}
+    c.fillStyle='#4a3a2a';c.fillRect(x+3,y,bw-6,bh);c.fillStyle='#2a2018';c.beginPath();c.moveTo(x-2,y+4);c.lineTo(x+bw/2,y-bh*.18);c.lineTo(x+bw+2,y+4);c.fill();
+    if(lv>=3){c.fillRect(x,y+bh*.45,bw,4)}
+    c.fillStyle='rgba(255,200,120,.75)';c.fillRect(x+8,y+bh*.2,bw*.25,bh*.16);c.fillRect(x+bw-8-bw*.25,y+bh*.2,bw*.25,bh*.16);
+    const nc=['#24344d','#7a2a20','#3e5a44','#5a4a6a'][s.type.length%4];c.fillStyle=nc;c.fillRect(x+6,y+bh*.62,bw-12,bh*.22);
+    c.fillStyle='#f3e8d2';c.font=`800 ${Math.min(18,bw*.3)}px "Shippori Mincho B1",serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(s.sk,x+bw/2,y+bh*.73);
+    for(let k=0;k<Math.min(lv,5);k++){c.fillStyle='#e8b84a';c.fillRect(x+6+k*7,y+bh-6,4,4)}
+    if(s.isNew){c.fillStyle='#ffd27a';c.font='700 11px "Zen Kaku Gothic New",sans-serif';c.fillText('新',x+bw/2,y-bh*.25)}
+    // 提灯
+    const lx=x+bw/2,ly=y+bh*.5;const lg=c.createRadialGradient(lx,ly,0,lx,ly,22);lg.addColorStop(0,'rgba(255,190,110,.35)');lg.addColorStop(1,'rgba(255,190,110,0)');c.fillStyle=lg;c.fillRect(lx-22,ly-22,44,44)});
+  if(o.fire){c.globalCompositeOperation='lighter';for(let i=0;i<30;i++){const fx=r()*w,fy=h*.5+r()*h*.35;const fg=c.createRadialGradient(fx,fy,0,fx,fy,30);fg.addColorStop(0,'rgba(255,140,40,.35)');fg.addColorStop(1,'rgba(255,60,20,0)');c.fillStyle=fg;c.fillRect(fx-30,fy-30,60,60)}c.globalCompositeOperation='source-over'}
+}
+
+// ============ 流れ ============
+let state='title',daily=false,dayNo=0,seed=1,day=1,D=null,qi=0,cur=null,trv=null,time=0,dayLen=DAYLEN,busy=0,talk=0,coins=0,strikes=0;
+let town={shops:[],n:0},owned=new Set(),upCost={},results=[],stats={right:0,wrong:0,caught:0,passedSpies:0,spiesSeen:0},marks=new Set(),asked=new Set(),inspected=false;
+let warned=false,todayLog=[],todayPassed=[],todaySpies=[],todayCaught=[],todayEarn=0,headPos=null,lastFire=false,toastT=0;
+const MAXSTRIKE=5;
+const RNd=n=>kan(n)+'日目';
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);const play=id===null;$('desk').classList.toggle('on',play);$('top').classList.toggle('on',play);$('sun').classList.toggle('on',play);if(!play){$('say').classList.remove('on');$('toast').classList.remove('on')}}
+function toast(msg,cls='good',ms=1500){const t=$('toast');t.textContent=msg;t.className='on '+cls;toastT=ms/1000}
+function newRun(d){initAudio();musicOn=true;daily=d;dayNo=today();seed=d?dayNo*31+7:(R()*1e9|0);day=1;coins=0;strikes=0;town={shops:[],n:0};owned=new Set();upCost={};results=[];
+  stats={right:0,wrong:0,caught:0,passedSpies:0,spiesSeen:0};brief()}
+function brief(){D=genDay(seed,day);state='brief';show('sDay');$('dT').textContent=RNd(day)+'　'+dstr(dateOf(day));$('dS').textContent=DAYNOTE[day-1];
+  const nr=RULES.filter(r=>r.d===day);let h=nr.length?'<div style="font-weight:700;margin-bottom:4px">新しい決まり</div>'+nr.map(r=>'・'+r.t).join('<br>'):'新しい決まりはない。これまでの全てを守れ。';
+  if(day===1)h+='<div style="margin-top:8px;font-size:13px;color:#6a5a44">正しい印は四つ。規則帳でいつでも見られる。</div><div class="wanted">'+OFFICES.map(o=>`<div><img src="${sealURL(o.k,o.sh)}" style="width:60px;height:60px">${o.n}</div>`).join('')+'</div>';
+  if(D.wanted.length)h+='<div style="margin-top:8px;font-weight:700">本日の手配書</div><div class="wanted">'+D.wanted.map(w=>`<div><img src="${w.url||(w.url=portraitURL(w.face))}">${w.nick}<br><small>${w.crime}・${w.face.age}・${w.face.feat}</small></div>`).join('')+'</div>';
+  $('dR').innerHTML=h;results[day-1]=[];$('bookB').classList.toggle('new',nr.length>0)}
+function startDay(){state='play';time=0;dayLen=DAYLEN+(owned.has('hidokei')?30:0);qi=0;todayLog=[];todayPassed=[];todaySpies=[];todayCaught=[];todayEarn=0;warned=false;show(null);hud();sfx.gate();nextTraveler()}
+function nextTraveler(){$('say').classList.remove('on');if(qi>=D.list.length||time>=dayLen){endDay();return}
+  cur=D.list[qi++];if(cur.spy)stats.spiesSeen++;trv={t:cur,mode:'in',k:0};marks=new Set();asked=new Set();inspected=false;$('docs').innerHTML='';btns()}
+function btns(){const live=state==='play'&&trv&&trv.mode==='desk';const free=live&&busy<=0;
+  for(const b of document.querySelectorAll('.q[data-q]'))b.disabled=!free||asked.has(b.dataset.q);$('insp').disabled=!free||inspected;$('pass').disabled=!free;$('deny').disabled=!free}
+function fld(f,label,val,extra=''){return`<div class="f ${marks.has(f)?'mk':''} ${extra}" data-f="${f}"><i>${label}</i><b>${val}</b></div>`}
+function renderDocs(){const t=cur,d=t.doc,T=dateOf(day),of=OFFICES.find(o=>o.id===d.office);const bad=d.seal.k!==of.k||d.seal.sh!==of.sh;
+  let h=`<div class="card" id="tegata"><h4>通行手形</h4>${fld('name','名',d.name)}${fld('prov','国',d.prov)}${fld('dest','行先',d.dest)}${fld('use','用向',d.use)}${fld('exp','期限',dstr(d.exp)+'まで',owned.has('mushi')&&d.exp<T?'bleed':'')}${fld('age','年頃',d.age)}${fld('feat','特徴',d.feat)}
+    <div class="seal"><span>発行　${of.n}</span><span class="x ${owned.has('inei')&&bad?'fake':''} ${marks.has('seal')?'mk':''}" data-f="seal"><img src="${sealURL(d.seal.k,d.seal.sh)}" alt="印"></span></div></div>`;
+  if(t.onna)h+=`<div class="card"><h4>女手形</h4>${fld('onna','名',t.onna.name)}${fld('onna2','改め','女 一人')}<div class="seal"><span>発行　町奉行</span><span class="x"><img src="${sealURL('町','circle')}" alt="印"></span></div></div>`;
+  if(t.kansatsu)h+=`<div class="card"><h4>商い鑑札</h4>${fld('kname','名',t.kansatsu.name)}${fld('kansatsu','商い',t.kansatsu.trade)}${fld('kgoods','品',t.kansatsu.goods)}</div>`;
+  if(inspected)h+=`<div class="card"><h4>荷改め</h4><div class="chips">${t.cargo.map(c=>`<span class="chip ${marks.has('cargo:'+c)?'mk':''} ${owned.has('inu')&&(c==='鉄砲'||c==='封書')?'bark':''}" data-f="cargo:${c}">${c}</span>`).join('')}</div></div>`;
+  if(asked.size)h+=`<div class="card"><h4>問答</h4>${['home','dest','use'].filter(q=>asked.has(q)).map(q=>fld('ans:'+q,{home:'出所',dest:'行先',use:'用向'}[q],t.ans[q])).join('')}</div>`;
+  $('docs').innerHTML=h;
+  for(const el of $('docs').querySelectorAll('[data-f]'))el.onclick=()=>{const f=el.dataset.f;if(marks.has(f))marks.delete(f);else marks.add(f);el.classList.toggle('mk');sfx.paper()}}
+function ask(q){if(!trv||trv.mode!=='desk'||busy>0||asked.has(q))return;asked.add(q);sfx.ask();busy=owned.has('cha')?.8:1.6;talk=busy;say(cur.ans[q]);renderDocs();btns()}
+function inspect(){if(!trv||trv.mode!=='desk'||busy>0||inspected)return;inspected=true;busy=owned.has('cha')?.7:1.4;sfx.paper();say('へい、どうぞお改めを。');talk=.8;renderDocs();btns();
+  if(owned.has('inu')&&(cur.cargo.includes('鉄砲')||cur.cargo.includes('封書')))setTimeout(()=>sfx.bark(),300)}
+function say(s){const e=$('say');e.textContent=s;e.classList.add('on');sayT=2.6}
+let sayT=0;
+function hitMarks(fs){for(const f of fs)for(const k of FAULT_FIELDS[f]||[])if(marks.has(k))return true;return false}
+function stamp(pass){if(!trv||trv.mode!=='desk'||busy>0)return;const fs=truthFaults(cur,day);const R_=results[day-1];
+  const st=document.createElement('div');st.className='stamp '+(pass?'ok':'ng');st.textContent=pass?'通':'止';const tg=$('tegata');if(tg)tg.appendChild(st);sfx.stamp(pass);
+  let earn=0;
+  if(pass){
+    if(!fs.length){earn=30;stats.right++;R_.push('⭕');todayPassed.push(cur);toast('通行を許す　+30文','good',900)}
+    else if(cur.spy&&fs.every(f=>f==='lie'||f==='letter')){R_.push('🥷');stats.passedSpies++;todaySpies.push(cur);earn=30;todayPassed.push(Object.assign({},cur,{opens:false}));toast('通行を許す　+30文','good',900)}
+    else{mistake(`${FAULT_MSG[fs[0]]}を通した`,`${cur.name}（${FAULT_MSG[fs[0]]}）を通した`)}
+  }else{
+    if(fs.length){earn=30;stats.right++;let msg='止める　+30文';
+      if(hitMarks(fs)){earn+=20;msg='見事な改め　+50文'}
+      if(cur.wanted){earn+=40;msg=`手配の「${cur.wanted}」を捕らえた　+${earn}文`;todayLog.push(['gold',`手配の「${cur.wanted}」を捕らえた`])}
+      if(cur.spy){stats.caught++;todayCaught.push(cur);R_.push('🎯')}else R_.push('🛑');
+      toast(msg,'good',1300);sfx.good()}
+    else{mistake('正しい手形の者を追い返した',`${cur.name}を理由なく追い返した`)}
+  }
+  coins+=earn;todayEarn+=earn;trv.mode=pass?'pass':'deny';trv.k=0;btns();hud();if(pass)setTimeout(()=>sfx.gate(),250)}
+function mistake(msg,logm){stats.wrong++;results[day-1].push('✖');sfx.scold();
+  if(!warned){warned=true;toast('注意：'+msg+'（今日は大目に見る）','warn',2400);todayLog.push(['bad',`注意　${logm}`])}
+  else{strikes++;toast('叱責：'+msg,'bad',2400);todayLog.push(['bad',`叱責　${logm}`])}}
+function endDay(){if(state!=='play')return;state='night';trv=null;cur=null;musicOn=false;sfx.bell();
+  const log=todayLog.slice();const r=rng(seed+day*77);
+  for(const s of town.shops)s.isNew=false;
+  for(const t of todayPassed){if(!t.opens)continue;const o=OCC.find(o=>o.id===t.occ);let sh=town.shops.find(s=>s.type===o.shop);
+    if(sh){sh.lvl=Math.max(1,sh.lvl+1);sh.burnt=false;log.push(['good',`${t.name}が${o.shop}に加わり、店が育った`])}else{town.shops.push({type:o.shop,sk:o.sk,lvl:1,at:town.n++,isNew:true,owner:t.name});log.push(['good',`${t.occN}の${t.name}が宿場に${o.shop}を開いた`])}}
+  for(const t of todayCaught)log.push(['gold',`止めた${t.name}は密偵だった。奉行所が捕らえた`]);
+  lastFire=false;let guard=town.shops.find(s=>s.type==='用心棒'&&s.lvl>0);
+  for(const t of todaySpies){
+    if(guard){log.push(['gold',`用心棒の${guard.owner}が夜道で密偵を取り押さえた`]);guard=null;continue}
+    const live=town.shops.filter(s=>s.lvl>0);const kind=live.length&&r()<.6?'fire':'theft';
+    if(kind==='fire'){const big=live.sort((a,b)=>b.lvl-a.lvl)[0];big.lvl-=2;if(big.lvl<=0){big.lvl=0;big.burnt=true}lastFire=true;log.push(['bad',`夜半、${big.type}から火の手。通した${t.name}は密偵だった`])}
+    else{const lost=Math.round(coins*.35);coins-=lost;log.push(['bad',`番所の金蔵が破られ ${lost}文を失った。通した${t.name}は密偵だった`])}}
+  const inc=townIncome(town);coins+=inc;
+  if(!log.length)log.push(['','静かな一日だった']);
+  $('nT').textContent=RNd(day)+'の夜';$('nLog').innerHTML=log.map(([c,s])=>`<div class="${c}">${s}</div>`).join('');
+  $('nPop').textContent=`宿場の人口 ${fmtN(townPop(town))}人　・　店 ${town.shops.filter(s=>s.lvl>0).length}軒　・　賑わい ×${townMult(town).toFixed(2)}`;
+  $('nextDay').textContent=day>=DAYS?'七日目を終える':'夜が明ける';
+  drawTown($('tcv'),town,{fire:lastFire});upsUI();$('nMon').textContent=`給金 +${todayEarn}文　町の上納 +${inc}文　→　蓄え ${fmtN(coins)}文`;show('sNight');
+  if(strikes>=MAXSTRIKE)setTimeout(()=>finish('fired'),50)}
+function costOf(u){return upCost[u.id]||u.c}
+function upsUI(){$('ups').innerHTML=UPS.map(u=>{const own=owned.has(u.id)&&!u.rep;const c=costOf(u);return`<button class="up ${own?'own':''}" data-u="${u.id}" ${own||coins<c||(u.id==='tsuke'&&!strikes)?'disabled':''}><b>${u.k}　${u.n}</b><span>${u.d}</span><em>${own?'備え済み':c+'文'}</em></button>`}).join('');
+  for(const b of $('ups').querySelectorAll('.up'))b.onclick=()=>buy(b.dataset.u);$('nMon').textContent=`蓄え ${fmtN(coins)}文`}
+function buy(id){const u=UPS.find(x=>x.id===id);const c=costOf(u);if(coins<c||(owned.has(id)&&!u.rep))return;coins-=c;sfx.coin();
+  if(u.rep)upCost[id]=Math.round(c*u.rep);else owned.add(id);
+  if(id==='tsuke')strikes=Math.max(0,strikes-1);
+  if(id==='matsuri'){for(const s of town.shops){s.lvl+=1;s.burnt=false}drawTown($('tcv'),town,{});$('nPop').textContent=`宿場の人口 ${fmtN(townPop(town))}人　・　店 ${town.shops.filter(s=>s.lvl>0).length}軒　・　賑わい ×${townMult(town).toFixed(2)}`}
+  upsUI()}
+function nextDay(){if(state!=='night')return;if(day>=DAYS){finish('end');return}day++;musicOn=true;brief()}
+const POP_HI=5000;
+function finish(kind){state='end';musicOn=false;const pop=townPop(town);let T,S,fire=false;
+  if(kind==='fired'){T='免職';S=`叱責が${MAXSTRIKE}つ重なり、${RNd(day)}に役を解かれた。峠の関は次の役人に引き継がれる。`}
+  else if(stats.passedSpies>=3){T='関所破りの夜';S=`通した密偵は${stats.passedSpies}人。七日目の夜、宿場に火が放たれ、一味は峠を越えて江戸へ消えた。`;fire=true}
+  else if(pop>=POP_HI&&stats.passedSpies<=1){T='天下の宿場';S=`峠の下の宿場は人であふれ、街道一の賑わいと噂される。${stats.caught?'密偵を見抜いた役人の名も、奉行所に届いた。':''}`}
+  else{T='静かな宿場';S=`大きな事件もなく七日が過ぎた。宿場はささやかに暮らしを続けている。${stats.passedSpies?'ただ、あの夜の火のことは誰も忘れていない。':''}`}
+  if(kind!=='fired'&&!stats.wrong&&stats.passedSpies===0)S+=' 一度の過ちもない、見事な裁きだった。';
+  show('sEnd');$('eT').textContent=T;$('eS').textContent=S;$('eP').textContent=fmtN(pop);$('eA').textContent=stats.right;$('eC').textContent=`${stats.caught}/${stats.spiesSeen}`;
+  drawTown($('ecv'),town,{fire});
+  const ds=new Date();const lab=daily?`今日の関所 ${ds.getMonth()+1}/${ds.getDate()}`:'ふつうの関所';
+  const rows=Array.from({length:results.length},(_,i)=>results[i]||[]).map((r,i)=>KN[i+1]+' '+(r.length?r.join(''):'—')).join('\n');
+  const tx=`関所 SEKISHO　${lab}\n${rows}\n結末「${T}」人口${fmtN(pop)}`;$('shareTx').textContent=tx;
+  const rec=loadRec();rec.best=Math.max(rec.best||0,pop);rec.ends=rec.ends||{};rec.ends[T]=1;if(daily){rec.day=rec.day||{};if(!rec.day[dayNo])rec.day[dayNo]=T}saveRec(rec);
+  $('rec2').textContent=`これまでの最多人口 ${fmtN(rec.best)}人　見た結末 ${Object.keys(rec.ends).length}/4`;
+  if(kind==='fired'||fire)sfx.spy();else sfx.good()}
+function loadRec(){try{return JSON.parse(localStorage.getItem('seki_v1'))||{}}catch(e){return{}}}
+function saveRec(r){try{localStorage.setItem('seki_v1',JSON.stringify(r))}catch(e){}}
+function hud(){$('hDay').textContent=RNd(day);$('hDate').textContent=dstr(dateOf(day));$('hMon').textContent=fmtN(coins)+'文';$('strikes').textContent='叱'+'●'.repeat(strikes)+'○'.repeat(Math.max(0,MAXSTRIKE-strikes))}
+function renderBook(){const T=dateOf(day);let h=`<h3>規則帳</h3><div class="today">本日 ${dstr(T)}（${RNd(day)}）</div><ol>${RULES.filter(r=>r.d<=day).map(r=>`<li class="${r.d===day&&day>1?'nw':''}">${r.t}</li>`).join('')}</ol>`;
+  h+='<div style="font-weight:700;text-align:center">正しい印</div><div class="seals">'+OFFICES.map(o=>`<div><img src="${sealURL(o.k,o.sh)}">${o.n}</div>`).join('')+'</div>';
+  if(D&&D.wanted.length)h+='<div style="font-weight:700;text-align:center;margin-top:6px">本日の手配書</div><div class="wanted">'+D.wanted.map(w=>`<div><img src="${w.url||(w.url=portraitURL(w.face))}">${w.nick}（${w.crime}）<br>${w.face.age}・${w.face.feat}・${SHAPE[w.face.shape]}</div>`).join('')+'</div>';
+  h+='<div style="font-size:12.5px;color:#6a5a44;margin-top:6px">手形の項目・印・荷・問答・旅人の顔を押すと<b>指摘の印</b>が付く。止める時に正しい所を指していれば褒美が増える。</div><button class="go close" id="bookX">閉じる</button>';
+  $('bookPg').innerHTML=h;$('bookX').onclick=()=>toggleBook(false)}
+function toggleBook(v){const b=$('book');v=v===undefined?!b.classList.contains('on'):v;if(v){renderBook();$('bookB').classList.remove('new');sfx.paper()}b.classList.toggle('on',v)}
+
+// ============ 入力 ============
+for(const b of document.querySelectorAll('.q[data-q]'))b.onclick=()=>ask(b.dataset.q);
+$('insp').onclick=inspect;$('pass').onclick=()=>stamp(true);$('deny').onclick=()=>stamp(false);$('bookB').onclick=()=>toggleBook();
+$('book').onclick=e=>{if(e.target.id==='book')toggleBook(false)};
+$('daily').onclick=()=>newRun(true);$('free').onclick=()=>newRun(false);$('open').onclick=startDay;$('nextDay').onclick=nextDay;$('again').onclick=()=>{show('sTitle');state='title';titleRec()};
+$('copy').onclick=()=>{const t=$('shareTx').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('写しました','good',1000)).catch(()=>toast('写せなかった','warn',1000))};
+$('mute').onclick=()=>{initAudio();setMute(!muted)};
+cv.addEventListener('pointerdown',e=>{if(state!=='play'||!trv||trv.mode!=='desk'||!headPos)return;const dx=e.clientX-headPos.x,dy=e.clientY-(headPos.y+headPos.S*1.2);if(dx*dx+dy*dy<Math.pow(headPos.S*1.4,2)){if(marks.has('face'))marks.delete('face');else marks.add('face');sfx.paper()}});
+addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();
+  if(k==='m'){initAudio();setMute(!muted);return}
+  if(k==='escape'){toggleBook(false);return}
+  if(state!=='play')return;if(k==='b'){toggleBook();return}if($('book').classList.contains('on'))return;
+  if(k==='a')stamp(true);if(k==='d')stamp(false);if(k==='1')ask('home');if(k==='2')ask('dest');if(k==='3')ask('use');if(k==='e')inspect()});
+function titleRec(){const r=loadRec();$('rec').textContent=r.best?`最多人口 ${fmtN(r.best)}人　見た結末 ${Object.keys(r.ends||{}).length}/4${r.day&&r.day[today()]?'　今日の関所：'+r.day[today()]:''}`:''}
+
+// ============ ループ ============
+function tick(dt){
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
+  if(sayT>0){sayT-=dt;if(sayT<=0)$('say').classList.remove('on')}
+  if(state!=='play')return;
+  time+=dt;if(busy>0){busy-=dt;if(busy<=0)btns()}if(talk>0)talk-=dt;
+  if(trv){trv.k+=dt/(trv.mode==='in'?1:.9);
+    if(trv.mode==='in'&&trv.k>=1){trv.mode='desk';trv.k=0;renderDocs();btns();sfx.paper();say(pick(R,['お改めを願います。','手形はこちらに。','へい、どうぞ。','峠越えでございます。']))}
+    else if((trv.mode==='pass'||trv.mode==='deny')&&trv.k>=1){trv=null;if(strikes>=MAXSTRIKE){finish('fired');return}nextTraveler()}}
+  if(time>=dayLen&&state==='play'){if(trv&&trv.mode==='desk'){toast('日が暮れた。関を閉じる','warn',1500)}endDay()}
+  $('sunB').style.transform=`scaleX(${clamp(1-time/dayLen,0,1)})`}
+const st={p:0,time:0,queue:0,tr:null,talk:0,head:null};
+function render(){st.p=state==='play'?clamp(time/dayLen,0,1):state==='night'||state==='end'?1:state==='brief'?0:.35;st.time=performance.now()/1000;st.queue=state==='play'&&D?D.list.length-qi:state==='title'?6:0;
+  st.tr=trv;st.talk=talk;st.head=null;drawScene(st);headPos=st.head;
+  if(headPos&&marks.has('face')&&trv&&trv.mode==='desk'){g.strokeStyle='rgba(184,50,42,.85)';g.lineWidth=3;g.beginPath();g.ellipse(headPos.x,headPos.y+headPos.S*1.2,headPos.S*1.25,headPos.S*1.45,-.05,0,TAU);g.stroke()}
+  const e=$('say');if(headPos&&e.classList.contains('on')){const bx=Math.min(headPos.x+headPos.S*1.15,W-e.offsetWidth-8),by=headPos.y+headPos.S*.55;e.style.left=bx+'px';e.style.top=by+'px';e.style.transform='none'}}
+let last=performance.now(),acc=0;
+function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;acc+=dt;while(acc>=1/60){tick(1/60);acc-=1/60}render();requestAnimationFrame(loop)}
+resize();setMute(muted);titleRec();requestAnimationFrame(loop);
+window.__sk={get state(){return state},get cur(){return cur},get trv(){return trv},get day(){return day},get time(){return time},get coins(){return coins},set coins(v){coins=v},get strikes(){return strikes},get town(){return town},get stats(){return stats},get busy(){return busy},get D(){return D},get results(){return results},
+  newRun,startDay,nextDay,ask,inspect,stamp,tick,buy,truth:()=>cur?truthFaults(cur,day):[],mark:f=>marks.add(f),toggleBook,setDay:d=>{day=d},get owned(){return owned},endDay};
+}
+</script></body></html>

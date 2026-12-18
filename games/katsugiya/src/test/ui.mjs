@@ -1,0 +1,13 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const W=+process.env.W||430,H=+process.env.H||900;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+const p=await b.newPage({viewport:{width:W,height:H}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+process.cwd()+'/../../index.html');await p.waitForTimeout(800);
+await p.click('#daily');await p.waitForTimeout(200);await p.click('.cg[data-i="2"]');
+await p.evaluate(()=>{const g=__kg;g.bot=()=>({walk:.6,tilt:0,slow:false})});await p.waitForTimeout(5000);
+await p.screenshot({path:`/tmp/kg_play_${W}.png`});
+await p.evaluate(()=>{const g=__kg;g.P.x=129.5;g.P.y=g.hAt(129.5)});await p.waitForTimeout(800);
+await p.screenshot({path:`/tmp/kg_inn_${W}.png`});
+await p.click('#sell');await p.waitForTimeout(500);await p.screenshot({path:`/tmp/kg_end_${W}.png`});
+console.log('errors',errs);await b.close();

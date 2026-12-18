@@ -1,0 +1,11 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+const p=await b.newPage({viewport:{width:430,height:900},hasTouch:true,isMobile:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+process.cwd()+'/../../index.html');await p.waitForTimeout(800);
+await p.evaluate(()=>localStorage.setItem('houka_v1','{"seen":1}'));await p.tap('#free');await p.waitForTimeout(2000);
+const x0=await p.evaluate(()=>__hk.P.x);
+const cdp=await p.context().newCDPSession(p);
+const touch=async(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+await touch('touchStart',[{x:170,y:830,id:1}]);await p.waitForTimeout(700);const x1=await p.evaluate(()=>__hk.P.x);await touch('touchEnd',[]);
+await touch('touchStart',[{x:360,y:830,id:2}]);await p.waitForTimeout(120);const vy=await p.evaluate(()=>__hk.P.y);await touch('touchEnd',[]);await p.waitForTimeout(200);const vy2=await p.evaluate(()=>__hk.P.y);
+console.log('move',x0|0,x1|0,'jump y',vy|0,vy2|0,errs);await b.close();

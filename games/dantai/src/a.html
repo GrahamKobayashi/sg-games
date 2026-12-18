@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>弾帯 DANTAI</title>
+<meta name="claude:search" content="弾薬箱を重ねて合体させ、強い弾にして機関銃へ送り、押し寄せる歩兵・バイク・装甲車・戦車から陣地を守る。タップで装填、重ねて合体。撃破の資金で補給と改良。12波の防衛戦、日替わりの戦線、延長戦。合体×タワーディフェンス。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 砂嚢の陣地、機関銃一挺。弾を重ねるほど弾が太くなる、単純で気持ちいい防衛。
+   IDEA: 箱を重ねる=合体、箱を押す=装填。装甲は弱い弾を弾く→合体の意味が目で分かる。
+   PICTURE: 夕暮れの荒野、オリーブの砂嚢、真鍮の薬莢。全てコード生成。
+   COLOUR and TYPE: オリーブ #5b6b3a、カーキ #c9b27a、真鍮 #d9a441、錆 #b5562a、墨 #16170f。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#f2ead4;--dim:#bdb28e;--ol:#5b6b3a;--br:#e0ac46;--rust:#b5562a;--bg:#16170f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+.hud.on{opacity:1}
+#top{position:absolute;top:max(8px,env(safe-area-inset-top));left:10px;display:flex;gap:10px;align-items:center;background:rgba(14,15,9,.62);border:1px solid rgba(224,172,70,.3);border-radius:12px;padding:5px 12px}
+#wv{font:800 16px "Shippori Mincho B1",serif;color:var(--br);white-space:nowrap}
+#hp{width:110px;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+#hp b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#9cc060,#d8e08a);transition:width .2s}
+#hp.low b{background:linear-gradient(90deg,#c03a20,#f07a40)}
+#mo{font:800 18px "Shippori Mincho B1",serif;color:#ffe2a0;white-space:nowrap}
+#ban{position:absolute;left:0;right:0;text-align:center;font:800 clamp(28px,7vw,48px) "Shippori Mincho B1",serif;color:#fff2cc;text-shadow:0 3px 0 #3a2a08,0 0 24px rgba(224,172,70,.6);opacity:0;transition:opacity .3s}
+#ban small{display:block;font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--dim);text-shadow:0 2px 6px #000}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(224,172,70,.4);background:rgba(14,15,9,.6);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 35%,rgba(50,46,24,.82),rgba(12,12,8,.95));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.08em;color:#f6e6b8;text-shadow:0 0 30px rgba(224,172,70,.45),0 5px 0 #3d4523}
+h2{font:800 clamp(30px,6.5vw,46px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#f6e6b8;text-shadow:0 0 22px rgba(224,172,70,.35)}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:var(--br);margin:12px 0 18px}
+.story{color:#e4dcc0;margin:0 auto 16px;max-width:31em;text-wrap:balance}
+.go{pointer-events:auto;padding:12px 30px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid var(--br);background:linear-gradient(#6d7f42,#38421f);color:var(--ink);cursor:pointer;box-shadow:0 0 18px rgba(224,172,70,.2)}
+.go:hover,.go:focus-visible{background:linear-gradient(#82974f,#46522a);outline:none}
+.go.alt{background:linear-gradient(#3a3320,#1c180e)}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.lad{display:block;margin:4px auto 14px;width:min(560px,100%);height:auto}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(224,172,70,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#e4dcc0;text-align:left}
+.how b{color:#ffe2a0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.it{pointer-events:auto;cursor:pointer;padding:12px 10px;border-radius:12px;border:1px solid rgba(224,172,70,.4);background:linear-gradient(170deg,#3c4424,#1a1d0f);color:var(--ink);font:inherit;text-align:center}
+.it:hover,.it:focus-visible{border-color:#ffd070;box-shadow:0 8px 24px rgba(224,172,70,.25);outline:none;transform:translateY(-2px)}
+.it:disabled{opacity:.42;cursor:default;transform:none}
+.it .k{font:800 30px/1.1 "Shippori Mincho B1",serif;color:#ffe2a0}
+.it b{display:block;font:800 17px "Shippori Mincho B1",serif;margin:2px 0}
+.it span{display:block;font-size:12.5px;color:#d8ceb0;min-height:3em}
+.it em{display:inline-block;margin-top:6px;font-style:normal;font:800 15px "Shippori Mincho B1",serif;color:var(--br)}
+.it i{font-style:normal;font-size:12px;color:var(--dim)}
+#cash{font:800 22px "Shippori Mincho B1",serif;color:#ffe2a0}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(224,172,70,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(224,172,70,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffe2a0}
+.stats span{font-size:12px;color:var(--dim)}
+@media(max-width:600px){.shop{grid-template-columns:1fr}.it{display:grid;grid-template-columns:48px minmax(0,1fr) auto;text-align:left;align-items:center;column-gap:10px;padding:9px 12px}.it .k{grid-column:1;grid-row:1/3}.it b{grid-column:2;grid-row:1}.it span{grid-column:2;grid-row:2;min-height:0}.it em{grid-column:3;grid-row:1/3;margin:0;white-space:nowrap;text-align:right}.sub{letter-spacing:.12em;font-size:13px}#hp{width:80px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div id="top"><div id="wv">第1波</div><div id="hp"><b></b></div><div id="mo">¥0</div></div>
+  <div id="ban"></div>
+</div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>弾帯</h1>
+  <div class="sub">DANTAI ・ 弾を重ねて、線を守れ</div>
+  <p class="story">砂嚢の陣地に、機関銃が一挺。弾薬箱を<b>重ねれば合体</b>して弾が太くなり、<b>押せば装填</b>されて撃ち出される。装甲車も戦車も、太い弾なら抜ける。</p>
+  <canvas class="lad" id="ladT"></canvas>
+  <div class="row"><button class="go" id="daily">今日の戦線</button><button class="go alt" id="free">ふつうの防衛戦</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>箱を押す</b> 装填</span><span><b>箱を同じ箱へ重ねる</b> 合体</span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:660px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 押せば装填</b>下の弾薬庫の箱を押すと、弾帯に乗って機関銃へ送られる。機関銃は勝手に一番近い敵を撃つ。弾が切れたら撃てない。</div>
+   <div><b>2. 重ねれば合体</b>同じ数字の箱を引きずって重ねると、ひとつ上の箱になる。数字が1つ上がるごとに、一発の威力がおよそ2倍。<canvas class="lad" id="ladH"></canvas></div>
+   <div><b>3. 装甲は細い弾を弾く</b>装甲車や戦車は、弾の威力から装甲の分だけ削る。細い弾をいくら撃っても、ほとんど効かない。<b>大物が来る前に大きな箱を作っておく</b>のが肝心。</div>
+   <div><b>4. 補給と改良</b>倒すと資金。「補給」で新しい箱を買う。波の合間には、連射・弾帯・砂嚢・砲撃などを改良できる。砲撃は溜まったら押すだけで、敵の一番多い所へ撃ち込む。</div>
+   <div><b>5. 勝ち負け</b>12波を守り切れば勝ち。そのあとは延長戦で、どこまで持つか。砂嚢が崩れたら負け。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">始める</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sShop"><div class="panel" style="max-width:780px">
+  <h2 id="shT">第1波 撃退</h2>
+  <p class="story" id="shS" style="margin-bottom:4px"></p>
+  <div id="cash">¥0</div>
+  <div class="shop" id="shop"></div>
+  <button class="go" id="next">次の波へ</button>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">陣地陥落</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eW">0</b><span>守った波</span></div><div><b id="eK">0</b><span>撃破</span></div><div><b id="eL">0</b><span>最大の箱</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="cont" style="display:none">延長戦へ</button><button class="go" id="copy">結果をコピー</button><button class="go alt" id="again">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

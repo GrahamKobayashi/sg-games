@@ -1,0 +1,452 @@
+{
+  "schema": 1,
+  "updated": "2026-12-18",
+  "note": "controls: keyboard/mouse/touch。全作がスマホ縦画面とPC横画面に対応。artifact は現在オーナーのみ閲覧可。",
+  "games": [
+    {
+      "folder": "tomori",
+      "title": "灯守 TOMORI",
+      "title_ja": "灯守",
+      "title_en": "TOMORI",
+      "description": "灯が体力であり視界でもある、夜の森のサバイバル",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/tomori/index.html",
+      "artifact": "https://claude.ai/artifact/NAGgUEoTQDgDBWxvksN2Zz",
+      "kind": "standard",
+      "order": 1,
+      "updated": "2026-12-05",
+      "size_bytes": 52248
+    },
+    {
+      "folder": "tsukuroi",
+      "title": "繕 TSUKUROI",
+      "title_ja": "繕",
+      "title_en": "TSUKUROI",
+      "description": "金継ぎがテーマのブロックパズル。日替わりの「今日の器」あり",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/tsukuroi/index.html",
+      "artifact": "https://claude.ai/artifact/Vd66DLsFQBunwmWm9vCoK2",
+      "kind": "standard",
+      "order": 2,
+      "updated": "2026-12-06",
+      "size_bytes": 46098
+    },
+    {
+      "folder": "hyakki",
+      "title": "百鬼夜行 HYAKKI",
+      "title_ja": "百鬼夜行",
+      "title_en": "HYAKKI",
+      "description": "妖怪のデッキを組んで夜道を進むローグライト",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/hyakki/index.html",
+      "artifact": "https://claude.ai/artifact/UvEc4m2p5AJiUDwqYy6EdW",
+      "kind": "standard",
+      "order": 3,
+      "updated": "2026-12-06",
+      "size_bytes": 122979
+    },
+    {
+      "folder": "shiosai",
+      "title": "潮騒 SHIOSAI",
+      "title_ja": "潮騒",
+      "title_en": "SHIOSAI",
+      "description": "漁に出て、獲物を売って船を育てる漁と経営のゲーム",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/shiosai/index.html",
+      "artifact": "https://claude.ai/artifact/PnVVogStdxxfNMwoaNvE8g",
+      "kind": "standard",
+      "order": 4,
+      "updated": "2026-12-06",
+      "size_bytes": 92222
+    },
+    {
+      "folder": "kagefumi",
+      "title": "影踏み KAGEFUMI",
+      "title_ja": "影踏み",
+      "title_en": "KAGEFUMI",
+      "description": "光と影を使って忍び込むステルスアクション",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/kagefumi/index.html",
+      "artifact": "https://claude.ai/artifact/3jNndbAqRKh7SLGKextxxp",
+      "kind": "standard",
+      "order": 5,
+      "updated": "2026-12-06",
+      "size_bytes": 119941
+    },
+    {
+      "folder": "kazami",
+      "title": "風見 KAZAMI",
+      "title_ja": "風見",
+      "title_en": "KAZAMI",
+      "description": "紙飛行機で風を読んで飛ぶ3Dレース",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/kazami/index.html",
+      "artifact": "https://claude.ai/artifact/UoVQqQrFAn1NfBqN3RdX1D",
+      "kind": "standard",
+      "order": 6,
+      "updated": "2026-12-06",
+      "size_bytes": 106291
+    },
+    {
+      "folder": "kasen",
+      "title": "火線 KASEN",
+      "title_ja": "火線",
+      "title_en": "KASEN",
+      "description": "5対5で戦う見下ろし型のタクティカルシューター",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/kasen/index.html",
+      "artifact": "https://claude.ai/artifact/5aJnGAaUrNxZS9xw546wp9",
+      "kind": "standard",
+      "order": 7,
+      "updated": "2026-12-13",
+      "size_bytes": 181371
+    },
+    {
+      "folder": "haiiki",
+      "title": "灰域 HAIIKI",
+      "title_ja": "灰域",
+      "title_en": "HAIIKI",
+      "description": "廃墟で物資を集めて生きて脱出するシューター（V キーで一人称・三人称・見下ろしを切り替え）",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/haiiki/index.html",
+      "artifact": "https://claude.ai/artifact/3gX4UrxqHb9hkDM1bjXUgF",
+      "kind": "standard",
+      "order": 8,
+      "updated": "2026-12-13",
+      "size_bytes": 311478,
+      "extra_entries": [
+        {
+          "label": "一人称版",
+          "entry": "games/haiiki/fps.html",
+          "artifact": "https://claude.ai/artifact/Cey8rBXGhXgWWSsnUs9eEC"
+        }
+      ]
+    },
+    {
+      "folder": "kenbu",
+      "title": "剣舞 KENBU",
+      "title_ja": "剣舞",
+      "title_en": "KENBU",
+      "description": "曲と譜面を自動で作る和風のリズムアクション",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "entry": "games/kenbu/index.html",
+      "artifact": "https://claude.ai/artifact/7RrCCoeni4as3NMHArnZNh",
+      "kind": "standard",
+      "order": 9,
+      "updated": "2026-12-13",
+      "size_bytes": 106485
+    },
+    {
+      "folder": "negaeri",
+      "title": "寝返り NEGAERI",
+      "title_ja": "寝返り",
+      "title_en": "NEGAERI",
+      "description": "押し寄せる大群から生き延びつつ、仲間に紛れた裏切り者を推理する",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/negaeri/index.html",
+      "artifact": "https://claude.ai/artifact/N9aVFLCJN5VtJMK4d5q4Af",
+      "kind": "standard",
+      "order": 10,
+      "updated": "2026-12-11",
+      "size_bytes": 89794
+    },
+    {
+      "folder": "oumagatsuji",
+      "title": "逢魔ヶ辻 OUMAGATSUJI",
+      "title_ja": "逢魔ヶ辻",
+      "title_en": "OUMAGATSUJI",
+      "description": "一人称で夕暮れの路地を歩き、日替わりの異変を見つける",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/oumagatsuji/index.html",
+      "artifact": "https://claude.ai/artifact/VHYwtzKzwcswWXww6jwoVE",
+      "kind": "standard",
+      "order": 11,
+      "updated": "2026-12-11",
+      "size_bytes": 56613
+    },
+    {
+      "folder": "katsugiya",
+      "title": "担ぎ屋 KATSUGIYA",
+      "title_ja": "担ぎ屋",
+      "title_en": "KATSUGIYA",
+      "description": "天秤棒で割れ物を運び、宿場で売るか先へ進むかを選ぶ",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "entry": "games/katsugiya/index.html",
+      "artifact": "https://claude.ai/artifact/FKwFtAvkf49PgRBwPbtsNB",
+      "kind": "standard",
+      "order": 12,
+      "updated": "2026-12-11",
+      "size_bytes": 46994
+    },
+    {
+      "folder": "fukubukuro",
+      "title": "福袋 FUKUBUKURO",
+      "title_ja": "福袋",
+      "title_en": "FUKUBUKURO",
+      "description": "落として合体させ、お守りで点と倍率を育てる落ち物ゲーム",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/fukubukuro/index.html",
+      "artifact": "https://claude.ai/artifact/KHQQ7cdERmdoD7empEibZ4",
+      "kind": "standard",
+      "order": 13,
+      "updated": "2026-12-13",
+      "size_bytes": 50943
+    },
+    {
+      "folder": "sekisho",
+      "title": "関所 SEKISHO",
+      "title_ja": "関所",
+      "title_en": "SEKISHO",
+      "description": "通行手形を照らし合わせて密偵を見抜き、宿場町を育てる",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/sekisho/index.html",
+      "artifact": "https://claude.ai/artifact/TJTX1dHGkxJehTjJUL8Pcg",
+      "kind": "standard",
+      "order": 14,
+      "updated": "2026-12-11",
+      "size_bytes": 70129
+    },
+    {
+      "folder": "dantai",
+      "title": "弾帯 DANTAI",
+      "title_ja": "弾帯",
+      "title_en": "DANTAI",
+      "description": "弾薬箱を重ねて合体させ、機関銃で陣地を守る",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/dantai/index.html",
+      "artifact": "https://claude.ai/artifact/EQ9G4UKxjVGpRVQMH91SrH",
+      "kind": "standard",
+      "order": 15,
+      "updated": "2026-12-16",
+      "size_bytes": 56864
+    },
+    {
+      "folder": "rakujo",
+      "title": "落城 RAKUJO",
+      "title_ja": "落城",
+      "title_en": "RAKUJO",
+      "description": "燃える天守の床を叩き割り、下へ下へと逃げる",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "entry": "games/rakujo/index.html",
+      "artifact": "https://claude.ai/artifact/HQ3nPSN2zBz9PSW8dvqRZY",
+      "kind": "standard",
+      "order": 16,
+      "updated": "2026-12-16",
+      "size_bytes": 43845
+    },
+    {
+      "folder": "yotaka",
+      "title": "夜鷹 YOTAKA",
+      "title_ja": "夜鷹",
+      "title_en": "YOTAKA",
+      "description": "攻撃機の赤外線カメラ越しに地上の味方を守る",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/yotaka/index.html",
+      "artifact": "https://claude.ai/artifact/9JdEYAzRXcguiATHpKVRnu",
+      "kind": "standard",
+      "order": 17,
+      "updated": "2026-12-16",
+      "size_bytes": 47737
+    },
+    {
+      "folder": "tekki",
+      "title": "鉄騎 TEKKI",
+      "title_ja": "鉄騎",
+      "title_en": "TEKKI",
+      "description": "ワンタッチで戦う、荒野の戦闘レース",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/tekki/index.html",
+      "artifact": "https://claude.ai/artifact/8BHi5XkVRbZ64UxmqsXSr5",
+      "kind": "standard",
+      "order": 18,
+      "updated": "2026-12-16",
+      "size_bytes": 45016
+    },
+    {
+      "folder": "hayate",
+      "title": "疾風 HAYATE",
+      "title_ja": "疾風",
+      "title_en": "HAYATE",
+      "description": "峡谷を低空で飛び抜ける3Dの回避レース",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "entry": "games/hayate/index.html",
+      "artifact": "https://claude.ai/artifact/TkwTVP6eu955Bgf3PqQuTs",
+      "kind": "standard",
+      "order": 19,
+      "updated": "2026-12-16",
+      "size_bytes": 44586
+    },
+    {
+      "folder": "houka",
+      "title": "烽火 HOUKA",
+      "title_ja": "烽火",
+      "title_en": "HOUKA",
+      "description": "時間とともに敵が強くなる中で装備を重ねる横スクロールアクション",
+      "controls": [
+        "keyboard",
+        "touch"
+      ],
+      "entry": "games/houka/index.html",
+      "artifact": "https://claude.ai/artifact/7heKuBfDsMLqnib57vvJxC",
+      "kind": "standard",
+      "order": 20,
+      "updated": "2026-12-16",
+      "size_bytes": 60823
+    },
+    {
+      "folder": "karakuri",
+      "title": "絡繰 KARAKURI",
+      "title_ja": "絡繰",
+      "title_en": "KARAKURI",
+      "description": "野原に採掘機・炉・ベルトを並べて工場を組む自動化ゲーム",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/karakuri/index.html",
+      "artifact": "https://claude.ai/artifact/ReUViGLqx6fsYX5vcFNFWe",
+      "kind": "standard",
+      "order": 21,
+      "updated": "2026-12-16",
+      "size_bytes": 42769
+    },
+    {
+      "folder": "nanayo",
+      "title": "七夜 NANAYO",
+      "title_ja": "七夜",
+      "title_en": "NANAYO",
+      "description": "屍だらけの町で七日間を生き延びる、見下ろし型のサバイバル",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/nanayo/index.html",
+      "artifact": "https://claude.ai/artifact/UxWvRLVNraUYNPcVnRSJND",
+      "kind": "standard",
+      "order": 22,
+      "updated": "2026-12-16",
+      "size_bytes": 51588
+    },
+    {
+      "folder": "tokoyo",
+      "title": "常世 TOKOYO",
+      "title_ja": "常世",
+      "title_en": "TOKOYO",
+      "description": "素材を集めて道具を作り、三柱の主を倒す見下ろし型の冒険",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/tokoyo/index.html",
+      "artifact": "https://claude.ai/artifact/HjRCr1ZWiGS5jQNs9d647e",
+      "kind": "standard",
+      "order": 23,
+      "updated": "2026-12-16",
+      "size_bytes": 59456
+    },
+    {
+      "folder": "tsuisei",
+      "title": "墜星 TSUISEI",
+      "title_ja": "墜星",
+      "title_en": "TSUISEI",
+      "description": "品目を重ねて強くなる三人称3Dのアクション（重め・約750KB）",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/tsuisei/index.html",
+      "artifact": "https://claude.ai/artifact/4Km8SBrJ9HSRu5jCKzBkzr",
+      "kind": "pursuit",
+      "order": 24,
+      "updated": "2026-12-18",
+      "size_bytes": 766373
+    },
+    {
+      "folder": "juza",
+      "title": "銃座 JUZA",
+      "title_ja": "銃座",
+      "title_en": "JUZA",
+      "description": "弾薬を合体させて銃座へ送る3Dの陣地防衛（重め・約670KB）",
+      "controls": [
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/juza/index.html",
+      "artifact": "https://claude.ai/artifact/Dp8neAgn2axS31dKREWt68",
+      "kind": "pursuit",
+      "order": 25,
+      "updated": "2026-12-18",
+      "size_bytes": 689745
+    }
+  ]
+}

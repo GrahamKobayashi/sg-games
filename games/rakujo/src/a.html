@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>落城 RAKUJO</title>
+<meta name="claude:search" content="燃え落ちる天守の最上階から、くノ一が木槌で床を叩き割って下へ下へと逃げる縦スクロールのアクション。左右と下の三方向だけの操作で、足軽を叩き、上から踏み、落石を落とし、樽を爆ぜさせる。上から火が迫るので止まれない。日替わりの城と最深記録。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 燃える天守、止まれば焼かれる。叩いて、落ちて、また叩く。
+   IDEA: 操作は左・右・下の三つだけ。進む方向に敵がいれば叩く、壁があれば割る、何もなければ歩く。
+   PICTURE: 黒漆の梁、朱の炎、金の小判。くノ一は紺に赤い襟巻。全てコード生成。
+   COLOUR and TYPE: 墨 #120c0a、朱炎 #ff5a1f、金 #f0c050、紺 #1e2a4a。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#f6ead6;--dim:#c4ad8c;--fire:#ff5a1f;--gold:#f0c050;--bg:#120c0a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+.hud.on{opacity:1}
+#top{position:absolute;top:max(8px,env(safe-area-inset-top));left:10px;display:flex;gap:12px;align-items:center;background:rgba(18,12,10,.6);border:1px solid rgba(240,192,80,.3);border-radius:12px;padding:5px 12px}
+#fl{font:800 22px "Shippori Mincho B1",serif;color:#fff0d0;white-space:nowrap}#fl small{font:700 12px "Zen Kaku Gothic New";color:var(--dim)}
+#hp{font-size:18px;letter-spacing:2px;color:#ff6a4a;white-space:nowrap}
+#ko{font:800 16px "Shippori Mincho B1",serif;color:var(--gold);white-space:nowrap}
+#pw{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:10px;font:700 13px "Zen Kaku Gothic New";color:#9fe0ff;text-shadow:0 1px 4px #000}
+#ban{position:absolute;left:0;right:0;top:30%;text-align:center;font:800 clamp(28px,7vw,46px) "Shippori Mincho B1",serif;color:#fff2cc;text-shadow:0 3px 0 #5a1a08,0 0 24px rgba(255,90,31,.6);opacity:0;transition:opacity .3s}
+#ban small{display:block;font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--dim)}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(240,192,80,.4);background:rgba(18,12,10,.6);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(90,24,10,.82),rgba(14,8,6,.95));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:620px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.08em;color:#fff0d0;text-shadow:0 0 34px rgba(255,90,31,.7),0 5px 0 #5a1a08}
+h2{font:800 clamp(30px,6.5vw,46px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#fff0d0;text-shadow:0 0 22px rgba(255,90,31,.5)}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:var(--gold);margin:12px 0 18px}
+.story{color:#ecdcc4;margin:0 auto 16px;max-width:30em;text-wrap:balance}
+.go{pointer-events:auto;padding:12px 30px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(#c8401a,#6a1a08);color:var(--ink);cursor:pointer;box-shadow:0 0 20px rgba(255,90,31,.25)}
+.go:hover,.go:focus-visible{background:linear-gradient(#e0501e,#8a240c);outline:none}
+.go.alt{background:linear-gradient(#3a2418,#1a100a)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(240,192,80,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#ecdcc4;text-align:left}
+.how b{color:#ffe2a0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(240,192,80,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(240,192,80,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffe2a0}
+.stats span{font-size:12px;color:var(--dim)}
+.demo{display:block;margin:4px auto 14px;width:min(520px,100%);height:auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div id="top"><div id="fl">0<small> 階</small></div><div id="hp">♥♥♥</div><div id="ko">小判 0</div></div>
+  <div id="pw"></div><div id="ban"></div>
+</div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>落城</h1>
+  <div class="sub">RAKUJO ・ 燃える天守を、叩き割って下へ</div>
+  <p class="story">城が燃えている。天守の最上階に取り残されたくノ一は、木槌ひとつで床を割り、下へ、下へ。<b>上から火が追ってくる。止まれば焼かれる。</b></p>
+  <canvas class="demo" id="demo"></canvas>
+  <div class="row"><button class="go" id="daily">今日の城</button><button class="go alt" id="free">ふつうの城</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>← → ↓</b> / <b>A D S</b></span><span><b>スワイプ</b> か <b>画面の左・右・下を押す</b></span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:640px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 操作は三方向だけ</b>左・右・下。その方向に<b>敵がいれば叩く</b>、<b>壁や床があれば割る</b>、何もなければ歩く。足元が空けば勝手に落ちる。</div>
+   <div><b>2. 床の硬さ</b>木は一撃、石は二撃。黒い鉄は割れないので回り込む。赤い樽は叩くと少しして爆ぜ、周りを吹き飛ばす（自分も巻き込まれる）。</div>
+   <div><b>3. 敵</b>足軽は横から叩けば倒せる。<b>盾持ちは正面からは効かない</b>ので、上から踏むか背中を叩く。弓足軽は同じ段にいると矢を射る。上から落ちれば、どの敵も踏み潰せる。岩の下を掘れば、岩が落ちて下の敵を潰す。</div>
+   <div><b>4. 火</b>上から火が迫る。火に追いつかれたら終わり。離れすぎると火は速まる。踏みつけを続けると連鎖になり小判が増える。</div>
+   <div><b>5. 拾い物</b>小判（点）、握り飯（体力）、巻物（鉄槌＝鉄も一撃、水遁＝火を押し戻す、韋駄天＝しばらく素早く）。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">始める</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">焼け落ちた</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eF">0</b><span>下った階</span></div><div><b id="eK">0</b><span>小判</span></div><div><b id="eS">0</b><span>倒した敵</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="again">もう一度</button><button class="go alt" id="copy">結果をコピー</button><button class="go alt" id="toTitle">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

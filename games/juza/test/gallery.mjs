@@ -1,0 +1,13 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const W=+(process.env.W||1280),H=+(process.env.H||720),TI=+(process.env.TI||0);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:W,height:H}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+process.cwd()+'/index.html');await p.waitForTimeout(1200);
+await p.evaluate((ti)=>{const J=__jz;J.G.noPause=true;J.startMission(ti,0);J.G.inter=999;
+ const T=['rifle','sprint','shield','rpg','bike','jeep','apc','tank','spg','heli','drone'];
+ T.forEach((t,i)=>{const e=J.spawnEnemy(t,-25+i*5,-30-(i%3)*8);e.spd=0;e.stopZ=e.z;});
+ for(const w of J.G.weps){w.type&&(w.ammo=null);} J.G.weps.forEach(w=>w.queue=[]);J.G.crates.fill(null);},TI);
+await p.waitForTimeout(1500);await p.screenshot({path:`shots/gal${TI}.png`});
+await p.evaluate(()=>{const J=__jz;for(const e of J.G.enemies)e.alive=0,e.hp=0;J.G.enemies.length=0;['b_lion','b_hawk','b_fort'].forEach((t,i)=>{const e=J.spawnEnemy(t,-22+i*22,-60);e.spd=0;e.stopZ=e.z;});});
+await p.waitForTimeout(1200);await p.screenshot({path:`shots/galb${TI}.png`});
+console.log(errs.join('\n'));await b.close();

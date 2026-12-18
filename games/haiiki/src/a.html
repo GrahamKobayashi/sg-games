@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>灰域 HAIIKI</title>
+<meta name="claude:search" content="封鎖された港町に潜って物を漁り、時間内に脱出地点から帰る見下ろし型のエクストラクション・シューター。格子の持ち物欄に戦利品を詰め、商人に売って装備と隠れ家を整える。夕暮れ・雨の夜・朝霧の3つの時間帯がある、灰と錆の色の3Dゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Oxanium:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 乾いて、ぶっきらぼう。闇市の商人の口ぶり。
+   IDEA: 封鎖された港町「灰域」へ潜り、漁り、生きて脱出する。死ねば持ち込んだ物を失う。持ち帰った品で装備と隠れ家を整え、また潜る。
+   PICTURE: 斜め上から見下ろす3D。視界は前方の扇と足元だけ。画像も音もすべてコード生成(WebGL + Web Audio)。
+   COLOUR and TYPE: 灰と錆。灰色の地に錆の橙、脱出の緑、危険の赤。デラゴシック + Oxanium + 禅角ゴシック（火線と同じ書体の枠）。
+   LAYOUT: 拠点は 持ち物と倉庫の格子 ／ 商人 ／ 依頼 ／ 隠れ家 ／ 潜る のタブ。襲撃中は全画面3Dに、左上に小地図、右上に脱出地点、左下に体力、右下に武器。 */
+:root{--bg:#0e0f10;--ink:#ebe6dc;--dim:#968f84;--rust:#e0782e;--ok:#5dff8a;--en:#ff5a4a;--gold:#ffc34d;--panel:rgba(22,21,20,.9);--line:rgba(255,255,255,.1);--cs:36px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-family:"Oxanium",sans-serif;font-variant-numeric:tabular-nums}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(0,0,0,.5) 100%)}
+.scr{position:fixed;inset:0;display:none;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.scr.on{display:flex}
+#hud.scr.on{display:block}
+#hud.scr{overflow:hidden;pointer-events:none;touch-action:none}
+.btn{pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:rgba(34,32,30,.88);padding:12px 22px;border-radius:3px;font-weight:700;letter-spacing:.08em;transition:transform .12s,background .2s,border-color .2s;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.btn:hover{background:rgba(58,54,50,.95);border-color:rgba(255,255,255,.4)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,#f0943a,#c9541f);color:#1a0d05;border-color:transparent;font-weight:900}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.38;pointer-events:none}
+.btn.sm{padding:7px 12px;font-size:13px;letter-spacing:.04em}
+.btn.big{font-size:20px;padding:14px 56px}
+.sq{pointer-events:auto;width:40px;height:40px;border-radius:3px;border:1px solid rgba(255,255,255,.18);background:rgba(22,21,20,.75);display:grid;place-items:center;font-size:17px}
+.hint{font-size:12.5px;color:var(--dim);line-height:1.6}
+/* タイトル */
+#title{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:max(24px,env(safe-area-inset-top)) 6vw max(30px,env(safe-area-inset-bottom));background:linear-gradient(90deg,rgba(8,8,8,.9) 0%,rgba(8,8,8,.55) 45%,rgba(8,8,8,0) 75%),linear-gradient(0deg,rgba(8,8,8,.75),rgba(8,8,8,0) 40%)}
+#logo{font:400 clamp(72px,15vw,150px)/.9 "Dela Gothic One",sans-serif;letter-spacing:.02em;margin:auto 0 0;background:linear-gradient(180deg,#f2eee6 30%,#b9b0a2 62%,#e0782e 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 24px rgba(224,120,46,.3))}
+#logoEn{font:800 clamp(16px,3vw,24px) "Oxanium";letter-spacing:.6em;color:var(--rust);margin:6px 0 4px}
+#tag{color:#cfc8bc;margin:0 0 26px;font-size:15px;letter-spacing:.06em;max-width:520px}
+.menu{display:flex;flex-direction:column;gap:10px;width:min(320px,88vw)}
+.menu .btn{text-align:left;font-size:16px}
+#credit{margin-top:22px;font-size:12px;color:#77705f;letter-spacing:.04em}
+.corner{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;gap:8px;z-index:5}
+/* 拠点 */
+#hub{flex-direction:column;background:linear-gradient(180deg,rgba(10,10,10,.82),rgba(10,10,10,.93))}
+.hh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line);background:rgba(16,15,14,.9);position:sticky;top:0;z-index:3}
+.hh h2{margin:0;font:400 22px "Dela Gothic One";letter-spacing:.04em;cursor:pointer}.hh h2 small{font:800 11px Oxanium;letter-spacing:.4em;color:var(--rust);margin-left:6px}
+#hMoney{font:800 20px Oxanium;color:var(--gold)}#hTrust{font-size:12px;color:var(--dim)}
+#hTabs{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+#hTabs button{border:1px solid var(--line);background:rgba(255,255,255,.03);padding:7px 14px;border-radius:2px;font-weight:700;font-size:14px;letter-spacing:.06em}
+#hTabs button.on{background:var(--rust);color:#1a0d05;border-color:var(--rust)}
+#hTabs button[data-t=raid]{border-color:rgba(224,120,46,.6)}
+@media(max-width:720px){#hTabs{margin-left:0;width:100%;order:9}#hTabs button{flex:1;padding:7px 4px;font-size:13px}#hHelp{margin-left:auto}}
+.hb{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px;align-items:start;padding-bottom:150px}
+.hb.quest,.hb.hide,.hb.raid{grid-template-columns:1fr;max-width:820px;margin:0 auto;width:100%}
+.hb.shop{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:900px){.hb,.hb.shop{grid-template-columns:1fr}}
+.ipanel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.ipanel.wide{padding:14px 16px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:900;letter-spacing:.1em;margin-bottom:8px;font-size:14px}
+.ph span{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:0}
+.slots{display:grid;grid-template-columns:repeat(5,auto);gap:8px;margin-bottom:8px;justify-content:start}
+.slot .sbox{width:calc(var(--cs)*2.4);height:calc(var(--cs)*1.6);border:1px dashed rgba(255,255,255,.22);border-radius:3px;position:relative;background:rgba(0,0,0,.25)}
+.slot .sbox em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:11px;color:#5d5850}
+.slot .sbox .it{position:absolute;inset:2px}
+.glab{font-size:11px;color:var(--dim);letter-spacing:.08em;margin:2px 0 3px;display:flex;justify-content:space-between;gap:8px}
+.glab span{font-family:Oxanium}
+.gs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.grid{position:relative;background-color:rgba(0,0,0,.35);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:var(--cs) var(--cs);border:1px solid rgba(255,255,255,.14);touch-action:none}
+.it{position:absolute;padding:1px;touch-action:none;cursor:grab}
+.it .ic{width:100%;height:100%;border:1px solid;border-top-width:3px;border-radius:2px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.05}
+.it .ic b{font-size:clamp(9px,calc(var(--cs)*.32),12px);font-weight:900;letter-spacing:0;padding:0 2px;word-break:keep-all;color:#f1ece2}
+.it .ic i{font-style:normal;font:700 9px Oxanium;color:#cfc6b6}
+.it .ic u{text-decoration:none;position:absolute;right:2px;bottom:0;font:700 9px Oxanium;color:#fff;text-shadow:0 0 3px #000}
+.it.sel .ic{outline:2px solid var(--gold);outline-offset:-1px;filter:brightness(1.25)}
+.it:hover .ic{filter:brightness(1.15)}
+#ghost{position:fixed;pointer-events:none;z-index:50;opacity:.85}
+.hov{position:absolute;background:rgba(93,255,138,.22);border:1px solid var(--ok);pointer-events:none;z-index:2}.hov.bad{background:rgba(255,80,60,.22);border-color:var(--en)}
+.info{position:fixed;left:0;right:0;bottom:0;z-index:4;background:rgba(18,17,16,.97);border-top:1px solid rgba(255,255,255,.14);padding:10px 14px max(10px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:64px}
+.info .desc{flex:1;min-width:220px;display:flex;flex-direction:column}
+.info .desc b{font-size:15px}.info .desc small{color:#b3ab9e;font-size:12px}.info .desc span{color:var(--gold);font-size:13px}
+.info .acts{display:flex;gap:6px;flex-wrap:wrap}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-end}
+.shop{display:grid;gap:6px;max-height:none}
+.sh{display:grid;grid-template-columns:calc(var(--cs)*1.4) 1fr auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.sh .ic{height:calc(var(--cs)*1.2);border:1px solid;border-top-width:3px;border-radius:2px;display:grid;place-items:center;text-align:center}.sh .ic b{font-size:11px}.sh .ic i,.sh .ic u{display:none}
+.sh b{font-size:14px}.sh small{display:block;font-size:11.5px;color:var(--dim)}
+.sh.lock{opacity:.5}
+.quest b{display:block;font:400 26px "Dela Gothic One";margin:2px 0}.quest small{color:var(--dim)}.quest p{margin:4px 0}.quest .rw{color:var(--gold);font-size:14px}
+.bar{height:8px;background:rgba(255,255,255,.1);margin:8px 0 2px}.bar div{height:100%;background:var(--rust)}
+.qlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.qlist span{border:1px solid var(--line);padding:3px 9px;font-size:12px;color:var(--dim);border-radius:2px}.qlist .done{color:var(--ok);border-color:rgba(93,255,138,.35)}.qlist .cur{color:var(--gold);border-color:var(--gold)}
+.hides{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.hd2{display:flex;gap:12px;border:1px solid var(--line);padding:10px 12px;border-radius:3px;background:rgba(255,255,255,.02)}
+.hd2 i{font-style:normal;font:400 28px "Dela Gothic One";color:var(--rust);width:36px}
+.hd2 b{font-size:16px}.hd2 b small{color:var(--dim);font-size:12px;margin-left:6px}.hd2 p{margin:3px 0;font-size:13px}.req{font-size:12px!important;color:#c9c0b2}.ok{color:var(--ok)}.ng{color:#ff8a78}
+.rp{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:16px}@media(max-width:760px){.rp{grid-template-columns:1fr}}
+.rp h4{margin:0 0 6px;font-size:12px;letter-spacing:.2em;color:var(--dim)}
+.opt{display:block;border:1px solid var(--line);padding:8px 10px;border-radius:3px;margin-bottom:6px;cursor:pointer;background:rgba(255,255,255,.02)}
+.opt input{accent-color:var(--rust);margin-right:6px}.opt b{font-size:15px}.opt small{display:block;color:var(--dim);font-size:12px;margin-left:22px}
+.opt.sm{display:inline-block;margin-right:4px;padding:6px 10px}
+.opt:has(input:checked){border-color:var(--rust);background:rgba(224,120,46,.1)}
+.warn{color:#ff9a6a;font-size:13px}.okc{color:var(--ok);font-size:13px}
+/* 襲撃中の持ち物 */
+#inv{position:fixed;inset:0;display:none;z-index:5;background:rgba(8,8,8,.78);overflow:auto;padding:max(10px,env(safe-area-inset-top)) 12px 150px;touch-action:pan-y}
+#inv.on{display:block}
+#inv .iw{display:grid;grid-template-columns:auto auto;gap:14px;justify-content:center;align-items:start}
+@media(max-width:900px){#inv .iw{grid-template-columns:1fr;justify-content:stretch}}
+#invX{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:6}
+#inv .ipanel.other,#inv .ipanel.ground{min-width:calc(var(--cs)*6 + 26px)}#inv .ipanel.ground{margin-top:10px;border-style:dashed}
+/* HUD */
+#topbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+#tm{font:700 24px/1.1 Oxanium;letter-spacing:.04em}
+#tm.low{color:#ff8a70;animation:pul .5s infinite alternate}
+@keyframes pul{to{transform:scale(1.08)}}
+#modeL{font-size:11.5px;color:#d0c8bc;letter-spacing:.08em}
+#mm{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:168px;border:1px solid rgba(255,255,255,.15);border-radius:2px;image-rendering:pixelated}
+#exl{position:absolute;top:max(10px,env(safe-area-inset-top));right:58px;display:grid;gap:3px;justify-items:end;font-size:12px;text-shadow:0 1px 3px #000}
+#exl div{background:rgba(12,12,12,.6);padding:2px 8px;border-radius:2px;display:grid;grid-template-columns:auto auto;column-gap:8px;border-right:3px solid}
+#exl .ok{border-color:var(--ok)}#exl .cd{border-color:var(--gold)}#exl .cl{border-color:#666;opacity:.55}
+#exl small{grid-column:1/3;font-size:10.5px;color:#d9b880;text-align:right}
+#mm.big{width:210px}@media(max-width:640px){#mm{width:110px}#mm.big{width:140px}#exl{font-size:10.5px;top:calc(max(8px,env(safe-area-inset-top)) + 46px)}#exl small{display:none}}
+#lb{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(270px,46vw);text-shadow:0 1px 3px #000}
+#arN{font-size:12px;color:#d0c8bc}.tb.on{background:rgba(255,214,107,.35)}#hz{position:absolute;left:50%;top:62%;transform:translateX(-50%);font:700 15px 'Zen Kaku Gothic New';color:#ff8a6a;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0;transition:opacity .2s}#arN b{color:var(--gold);font-family:Oxanium}
+.hpw{display:flex;align-items:center;gap:8px}
+#hpN{font:800 30px/1 Oxanium;min-width:50px}
+.hpb{flex:1;height:10px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);transform:skewX(-18deg);overflow:hidden}
+#hpF{height:100%;background:linear-gradient(90deg,#3fae78,#7ee8a8);transition:width .15s}#hpF.low{background:linear-gradient(90deg,#d93a2a,#ff7a5c)}
+#stx{display:flex;gap:5px;margin-top:4px;min-height:20px}#stx span{font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:2px}
+#stx .bl{background:#a01e14;animation:pul .6s infinite alternate}#stx .sm{background:#2a6a8a}#stx .us{background:#2a6a40}
+#rb{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 3px #000}
+#wN{font-size:12.5px;color:#d0c8bc;letter-spacing:.04em}
+#ammo{font:800 34px/1 Oxanium}#ammo small{font-size:16px;color:#b0a898;margin-left:2px}
+#aT{font-size:11px;color:#a49c8e}
+.relb{height:3px;background:rgba(255,255,255,.12);margin-top:4px}#relF{height:100%;background:var(--gold)}
+#tBtns{position:absolute;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);display:none;grid-template-columns:repeat(3,auto);gap:8px;justify-items:center;align-items:end}
+body.touch #tBtns{display:grid}
+.tb{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(22,21,20,.72);font-size:12.5px;font-weight:900;display:grid;place-items:center;position:relative;touch-action:none}
+#gBtn.empty{opacity:.4}#gCh{position:absolute;right:4px;bottom:2px;font:700 11px Oxanium;color:var(--gold)}
+#fBtn{display:none;grid-column:1/4;width:76px;height:76px;background:rgba(200,60,40,.55);font-size:15px}body.fp #fBtn{display:grid}#adsB{display:none}body.fp #adsB{display:grid}
+#actB{display:none;background:rgba(224,120,46,.85);color:#1a0d05;border-color:#ffb27a}#actB.on{display:grid}
+#invK{position:absolute;left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 72px);font-size:11px;color:#a49c8e;text-shadow:0 1px 3px #000}
+body.touch #invK{display:none}
+#pauseB{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;pointer-events:auto}
+#prompt{position:absolute;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 120px);transform:translateX(-50%);background:rgba(14,13,12,.8);border:1px solid rgba(255,255,255,.15);padding:6px 14px;border-radius:3px;opacity:0;transition:opacity .15s;text-align:center;min-width:180px}
+#prompt.on{opacity:1}#prompt b{font-size:14px}kbd{font:700 12px Oxanium;border:1px solid #888;border-radius:2px;padding:0 5px;margin-right:4px}
+.pb{height:4px;background:rgba(255,255,255,.12);margin-top:5px}.pb div{height:100%;background:var(--rust)}
+#exb{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .2s;text-shadow:0 3px 14px #000}
+#exb.on{opacity:1}#exb b{display:block;font-size:15px;letter-spacing:.2em;color:var(--ok)}#exb span{display:block;font:800 64px/1 Oxanium;color:var(--ok)}#exb small{color:#d0c8bc}
+#exb.ng b{color:var(--gold)}#exb.ng small{color:#ffcf8a;font-size:15px}
+#banner{position:absolute;top:30%;left:0;right:0;text-align:center;opacity:0;transform:scale(1.1);transition:opacity .3s,transform .3s;pointer-events:none}
+#banner.on{opacity:1;transform:none}
+#banner b{display:block;font:400 clamp(30px,6vw,52px) "Dela Gothic One";letter-spacing:.06em;text-shadow:0 4px 20px rgba(0,0,0,.7)}
+#banner small{display:block;font-size:15px;color:#ddd5ca;letter-spacing:.1em;text-shadow:0 2px 8px #000}
+#banner.gold b{background:linear-gradient(180deg,#fff,#ffc34d);-webkit-background-clip:text;background-clip:text;color:transparent}
+#toast{position:fixed;top:36%;left:50%;transform:translateX(-50%);background:rgba(14,13,12,.88);padding:6px 16px;border-radius:3px;font-weight:700;opacity:0;white-space:nowrap;z-index:60;pointer-events:none}
+#toast.on{animation:tst 1.8s}
+@keyframes tst{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#tut{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(14,13,12,.82);padding:8px 16px;border-radius:3px;font-size:13px;color:#e4ddd2;width:max-content;max-width:92vw;text-align:center;opacity:0;transition:opacity .5s}
+#tut.on{opacity:1}#tut b{color:var(--gold)}
+#pause{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,6,6,.72);z-index:6}
+#pause.on{display:grid}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+#pause .card{display:grid;gap:10px;min-width:260px;text-align:center}
+/* 結果 */
+#result{background:radial-gradient(ellipse at 30% 0%,rgba(70,50,35,.5),rgba(8,8,8,.95) 60%)}
+.page{margin:auto;width:min(860px,100%);padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+#rTitle{font:400 clamp(44px,9vw,84px)/1 "Dela Gothic One";margin:0;letter-spacing:.06em}
+#rTitle.out{color:var(--ok)}#rTitle.dead{color:#ff7a68}#rTitle.mia{color:#b9b0a2}
+#rSub{color:var(--dim)}
+.rs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:600px){.rs{grid-template-columns:1fr}}
+.rs div{border:1px solid var(--line);padding:10px 12px;border-radius:3px;background:rgba(255,255,255,.02)}
+.rs small{display:block;color:var(--dim);font-size:12px}.rs b{font-size:28px;color:var(--gold)}.rs span{display:block;font-size:12px;color:#c9c0b2}
+.got{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.got .ic{width:calc(var(--cs)*1.4);height:calc(var(--cs)*1.1);border:1px solid;border-top-width:3px;border-radius:2px;display:grid;place-items:center;text-align:center;position:relative}.got .ic b{font-size:10.5px}.got .ic i{display:none}.got .ic u{position:absolute;right:2px;bottom:0;font:700 9px Oxanium;text-decoration:none}
+.foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#help{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,6,6,.82);z-index:70;overflow:auto;padding:20px}
+#help.on{display:grid}
+#help .card{max-width:660px;font-size:14px;color:#ddd5ca}
+#help h3{margin:0 0 6px;font:400 24px "Dela Gothic One"}
+#help h4{margin:12px 0 4px;color:var(--rust);font-size:14px}
+#help p{margin:4px 0}
+#nogl{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:20px;z-index:90;background:#0e0f10}#nogl.on{display:grid}
+
+/* 横持ちスマホ（背が低い画面）: ボタンを小さく4列に、脱出一覧・小地図を詰める */
+@media(max-height:500px) and (orientation:landscape){
+ #tBtns{grid-template-columns:repeat(4,auto);gap:6px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 88px);right:10px}
+ .tb{width:44px;height:44px;font-size:11px}#fBtn{grid-column:1/5;width:64px;height:64px}
+ #mm{width:110px}#mm.big{width:150px}
+ #exl{font-size:10.5px;gap:2px}#exl small{display:none}#exl div{padding:1px 6px}
+ #tut{font-size:11px;max-width:46vw;padding:5px 10px}
+}
+@media(max-width:640px) and (orientation:portrait){#tut{top:calc(env(safe-area-inset-top) + 186px);font-size:11.5px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div>
+
+<div id="title" class="scr">
+  <div class="corner"><button class="sq muteB" aria-label="音">🔊</button></div>
+  <h1 id="logo">灰域</h1>
+  <div id="logoEn">HAIIKI</div>
+  <p id="tag">封鎖された港町へ潜り、漁り、生きて帰る。死ねば持ち込んだ物はすべて灰の中。</p>
+  <div class="menu">
+    <button class="btn pri" id="contB">隠れ家へ</button>
+    <button class="btn" id="newB">はじめる</button>
+    <button class="btn" id="helpB">遊び方</button>
+  </div>
+  <div id="credit">画像・音・地図はすべてコードで生成 ／ 外部素材なし</div>
+</div>
+
+<div id="hub" class="scr">
+  <div class="hh"><h2 id="hTitle">灰域<small>HAIIKI</small></h2><span id="hMoney" class="num"></span><span id="hTrust"></span>
+    <div id="hTabs"><button data-t="gear">装備</button><button data-t="shop">商人</button><button data-t="quest">依頼</button><button data-t="hide">隠れ家</button><button data-t="raid">潜る</button></div>
+    <button class="sq" id="hHelp" aria-label="遊び方">?</button><button class="sq muteB">🔊</button></div>
+  <div id="hBody" class="hb"></div>
+</div>
+
+<div id="hud" class="scr">
+  <canvas id="mm"></canvas>
+  <div id="topbar"><div id="tm" class="num">9:00</div><div id="modeL"></div></div>
+  <div id="exl"></div>
+  <div id="lb"><div id="arN"></div><div class="hpw"><div id="hpN" class="num">100</div><div class="hpb"><div id="hpF"></div></div></div><div id="stx"></div></div>
+  <div id="invK">Tab 持ち物 ／ E 調べる ／ 4 止血 5 回復 6 刺激剤 ／ Shift 忍び足 ／ C しゃがむ ／ 右クリック 構え ／ V 視点</div>
+  <div id="rb"><div id="wN"></div><div id="ammo" class="num"></div><div id="aT"></div><div class="relb"><div id="relF"></div></div></div>
+  <div id="tBtns"><button class="tb" id="actB">調べる</button><button class="tb" id="medB">治療</button><button class="tb" id="gBtn">投擲<span id="gCh"></span></button>
+    <button class="tb" id="invB">持物</button><button class="tb" id="swB">持替</button><button class="tb" id="rBtn">装填</button><button class="tb" id="vB">視点</button><button class="tb" id="crB">屈む</button><button class="tb" id="adsB">構え</button><button class="tb big" id="fBtn">射撃</button></div>
+  <button class="sq" id="pauseB">Ⅱ</button>
+  <div id="prompt"></div><div id="hz"></div><div id="exb"></div>
+  <div id="banner"></div><div id="tut">光る輪＝<b>脱出地点</b>に7秒とどまれば帰れる ／ 入れ物に近づいて <b>E</b> で調べる ／ <b>Tab</b> で持ち物</div>
+</div>
+<div id="inv"><button class="sq" id="invX">✕</button><div class="iw"><div class="ileft"></div><div class="iright"></div></div><div class="info"></div></div>
+<div id="pause"><div class="card"><h3 style="margin:0">一時停止</h3><button class="btn pri" id="resB">続ける</button><button class="btn muteB">🔊</button><button class="btn" id="quitB">諦める<small style="display:block;font-size:11px;color:#a49c8e;font-weight:500">戦死として扱う・装備を失う</small></button></div></div>
+
+<div id="result" class="scr"><div class="page">
+  <div><h1 id="rTitle"></h1><div id="rSub"></div></div>
+  <div id="rBody"></div>
+  <div class="foot"><button class="btn pri" id="rNext">隠れ家へ戻る</button></div>
+</div></div>
+
+<div id="help"><div class="card">
+  <h3>灰域の歩き方</h3>
+  <p>隠れ家で装備を整えて<b>潜る</b>。中では入れ物や遺体を漁り、時間内に光る<b>脱出地点</b>へ。7秒とどまれば帰還し、持ち帰った品は自分の物になる。<b>死ぬか時間切れになると、持ち込んだ物も拾った物もすべて失う</b>（隠し袋の中身だけは残る）。</p>
+  <h4>操作（PC）</h4><p>V で視点を切り替え（一人称・三人称・見下ろし）。一人称・三人称では画面をクリックするとマウスで視点が回る（Esc で外れる）。<br>WASD 移動 ／ Shift 忍び足（足音が小さい） ／ C しゃがむ ／ マウス 照準 ／ 左クリック 射撃 ／ R 装填 ／ 1・2 武器の持ち替え ／ E 調べる ／ Tab 持ち物 ／ 4 止血 ・ 5 回復 ・ 6 刺激剤 ／ 右クリック・G 長押しで投擲 ／ Esc 一時停止</p>
+  <h4>操作（スマホ）</h4><p>左半分で移動（浅く倒すと忍び足） ／ 見えている敵は自動で狙って撃つ。右半分を倒すと狙いを選べる ／ 右下のボタンで 調べる・治療・投擲・持ち物・持替・装填</p>
+  <h4>持ち物</h4><p>品は格子に入る。引いて動かし、引いている間に R で回す。2回押すと向こう側（倉庫・入れ物）へ移す。弾は懐や背嚢に入れておくと装填で使われる。</p>
+  <h4>見えるもの</h4><p>工場の渡り廊下、団地の2階、操車場の見張り台には階段で上がれる。上からは遠くまで撃ち下ろせるが、下からも狙われる。視界は向いている方向の扇と、足元のまわりだけ。茂みの中の相手は近づかないと見えない（自分も同じ）。走ると足音で気づかれる。</p>
+  <h4>撃ち合い</h4><p>弾は狙った高さへ飛び、当たった<b>部位</b>で効き目が変わる（頭は大きい、腕・脚は小さい）。<b>兜</b>は頭、<b>防具</b>は胸と腹だけを守る。脚を撃たれると足を引きずり、腕を撃たれると狙いがぶれる。低い遮蔽の陰では C で<b>しゃがむ</b>と隠れられる。防具には級（1〜5）があり、弾の貫通が足りないとほとんど止まる。徹甲弾は高いが強い。撃たれると<b>出血</b>することがあり、止血しないと体力が減り続ける。</p>
+  <h4>相手</h4><p><b>漁り</b>は弱いがどこにでもいる。<b>潜り</b>は同業者で装備が良く、漁った品を持っている。港の保税倉庫には<b>番人「錆鬼」</b>と手下がいる。</p>
+  <h4>脱出地点</h4><p>毎回いくつかが開いている。渡し舟は札束5枚、灯台の崖下は信号弾、地下水路は工場の配電盤を入れると使える。</p>
+  <h4>素潜り</h4><p>装備がなくなったら<b>素潜り</b>。漁りに紛れて、寄せ集めの装備で途中から潜る。漁りに撃たれないが、撃てば敵に回る。失う物はない。</p>
+  <div class="foot"><button class="btn pri closeH">わかった</button></div>
+</div></div>
+<div id="toast"></div>
+<div id="nogl"><div>この端末では WebGL が使えないため遊べません。<br>別のブラウザか端末でお試しください。</div></div>
+<script>

@@ -1,0 +1,13 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));
+await p.goto('file:///home/claude/kasen/index.html');await p.waitForTimeout(1500);
+await p.tap('#newB');await p.waitForTimeout(500);await p.screenshot({path:'/tmp/m_camps.png'});
+await p.tap('.cpc[data-i="1"]');await p.waitForTimeout(300);
+await p.evaluate(()=>{__ks.campaignEnd(true)});await p.waitForTimeout(300);await p.screenshot({path:'/tmp/m_end.png'});
+await p.evaluate(()=>__ks.toTitle());await p.waitForTimeout(300);
+console.log(await p.evaluate(()=>localStorage.getItem('kasen_clear')+' '+document.getElementById('newB').textContent));
+await p.tap('#newB');await p.waitForTimeout(300);await p.tap('.cpc[data-i="2"]');await p.waitForTimeout(200);await p.evaluate(()=>__ks.toTitle());await p.waitForTimeout(300);
+console.log(await p.evaluate(()=>document.getElementById('contB').textContent));
+console.log(errs.join('\n'));await b.close();

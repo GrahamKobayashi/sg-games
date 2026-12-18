@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>火線 KASEN</title>
+<meta name="claude:search" content="5対5で撃ち合う見下ろし型のタクティカル・シューター。隊員を選んで遮蔽に潜み、壁を壊しながら殲滅戦や制圧戦を戦い、3つの戦役を進めて隊を強化する。港・路地・雪の研究所・廃駅・採石場・宿場町・製鉄所をローポリの3Dで描く。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Oxanium:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 短く、硬く、熱い。無線の声のような言葉。
+   IDEA: 5対5の短い撃ち合い。遮蔽に身を隠し、壁を崩し、投げ物で局面を変える。8つの作戦で隊と敵が段階的に強くなる。
+   PICTURE: 斜め上から見下ろす3D。影・点光源・雨・雪・ネオン。画像も音もすべてコード生成(WebGL + Web Audio)。
+   COLOUR and TYPE: 夜の墨色に、味方の青緑・敵の朱・勲功の琥珀。デラゴシック + Oxanium + 禅角ゴシック。
+   LAYOUT: 全画面3D。上に点数と時間、左上に小地図、右上に撃破の記録、左下に体力、右下に弾と装備。 */
+:root{--bg:#0b0e13;--ink:#e9eef4;--dim:#8a95a5;--ally:#45d9ee;--en:#ff5a4a;--gold:#ffc34d;--panel:rgba(14,19,27,.86);--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-family:"Oxanium",sans-serif;font-variant-numeric:tabular-nums}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.45) 100%)}
+/* ---- 画面 ---- */
+.scr{position:fixed;inset:0;display:none;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.scr.on{display:flex}
+#hud.scr.on{display:block}
+#hud.scr{overflow:hidden;pointer-events:none;touch-action:none}
+.btn{pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:rgba(20,26,36,.85);padding:12px 22px;border-radius:4px;font-weight:700;letter-spacing:.08em;transition:transform .12s,background .2s,border-color .2s;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn:hover{background:rgba(40,52,70,.95);border-color:rgba(255,255,255,.4)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,#ffb12e,#ff7a2a);color:#1a0f05;border-color:transparent;font-weight:900}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.4;pointer-events:none}
+/* タイトル */
+#title{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:max(24px,env(safe-area-inset-top)) 6vw max(30px,env(safe-area-inset-bottom));background:linear-gradient(90deg,rgba(5,8,12,.88) 0%,rgba(5,8,12,.55) 45%,rgba(5,8,12,0) 75%),linear-gradient(0deg,rgba(5,8,12,.7),rgba(5,8,12,0) 40%)}
+#logo{font:400 clamp(72px,15vw,150px)/.9 "Dela Gothic One",sans-serif;letter-spacing:.02em;margin:auto 0 0;background:linear-gradient(180deg,#fff 30%,#ffb34a 75%,#ff6a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 24px rgba(255,120,40,.35))}
+#logoEn{font:800 clamp(16px,3vw,24px) "Oxanium";letter-spacing:.6em;color:var(--gold);margin:6px 0 4px}
+#tag{color:#c7d0dc;margin:0 0 26px;font-size:15px;letter-spacing:.06em}
+.menu{display:flex;flex-direction:column;gap:10px;width:min(320px,88vw)}
+.menu .btn{text-align:left;font-size:16px}
+.menu .btn small{display:block;font-weight:500;font-size:12px;color:var(--dim);letter-spacing:.02em}
+.menu .btn.pri small{color:rgba(30,15,5,.7)}
+#credit{margin-top:22px;font-size:12px;color:#6b7686;letter-spacing:.04em}
+.corner{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;gap:8px;z-index:5}
+.sq{pointer-events:auto;width:40px;height:40px;border-radius:4px;border:1px solid rgba(255,255,255,.18);background:rgba(14,19,27,.7);display:grid;place-items:center;font-size:17px}
+/* 準備 */
+.page{margin:auto;width:min(1180px,100%);padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+#prep,#perk,#result,#end,#daily,#camps{background:radial-gradient(ellipse at 30% 0%,rgba(40,60,80,.55),rgba(6,9,13,.94) 60%)}
+.hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hd h2{margin:0;font:400 26px "Dela Gothic One";letter-spacing:.04em}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:4px 10px;border-radius:3px;font-size:13px;color:#c6cfdb}
+.chip b{color:var(--gold);font-family:Oxanium;font-size:15px}
+.grid3{display:grid;grid-template-columns:1.05fr 1.25fr 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.grid3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card h3{margin:0 0 8px;font-size:12px;letter-spacing:.24em;color:var(--dim);font-weight:700}
+#pTitle{font:400 24px "Dela Gothic One";margin:2px 0}
+#pMap{color:var(--gold);font-weight:700}
+#pRule{font-size:13px;color:#b9c3d0;margin:6px 0 10px}
+#pPath{display:flex;gap:6px;margin:6px 0 12px}
+#pPath span{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);font:700 13px Oxanium;border-radius:3px;color:var(--dim)}
+#pPath .done{background:rgba(69,217,238,.15);color:var(--ally);border-color:rgba(69,217,238,.4)}
+#pPath .cur{background:var(--gold);color:#1a1005;border-color:var(--gold)}
+.en{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+.en i{font-style:normal;font-size:22px;width:28px;text-align:center;line-height:1.2}
+.en b{display:block;font-size:14px}.en span{font-size:12.5px;color:#aab4c1;display:block;line-height:1.45}
+.en em{font-style:normal;font:800 10px Oxanium;background:var(--en);color:#fff;padding:1px 5px;border-radius:2px;letter-spacing:.1em;vertical-align:2px}
+.en.new{background:linear-gradient(90deg,rgba(255,90,74,.12),transparent)}
+#pOps,#dOps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:520px){#pOps{grid-template-columns:repeat(2,1fr)}#dOps{grid-template-columns:repeat(3,1fr)}}
+.opc{position:relative;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:5px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:3px;transition:border-color .2s,background .2s}
+.opc i{position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:5px 0 0 5px}
+.opc b{font-size:17px;font-weight:900}.opc b small{font:700 10px Oxanium;letter-spacing:.15em;color:var(--dim);margin-left:6px}
+.opc em{font-style:normal;font-size:12px;color:var(--gold);font-weight:700}
+.opc span{font-size:11.5px;color:#aeb8c5;line-height:1.4}
+.opc.sel{border-color:var(--gold);background:rgba(255,195,77,.1);box-shadow:0 0 0 1px var(--gold) inset}
+.opc.lock{opacity:.45}
+.opc.mini{padding:8px 10px}.opc.mini b{font-size:15px}
+.bars{display:grid;gap:2px;margin-top:3px}
+.bars u{text-decoration:none;font-size:10px;color:var(--dim);display:flex;align-items:center;gap:5px}
+.bars u::after{content:"";height:3px;flex:1;background:linear-gradient(90deg,var(--ally) calc(var(--v)*100%),rgba(255,255,255,.1) 0)}
+#pOpTx{font-size:13px;color:#c9d1dc;margin-top:10px}#pOpTx small{color:#9aa6b5}
+#pUpg{display:grid;gap:7px}
+.upc{display:grid;grid-template-columns:34px 1fr auto;grid-template-rows:auto auto;column-gap:10px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:5px;padding:8px 10px;align-items:center}
+.upc i{grid-row:1/3;font-style:normal;font:400 20px "Dela Gothic One";color:var(--gold);text-align:center}
+.upc b{font-size:14px}.upc span{font-size:11.5px;color:#9fa9b6;grid-column:2}
+.upc em{font-style:normal;color:var(--gold);letter-spacing:2px;font-size:12px;grid-row:1;grid-column:3;text-align:right}
+.upc strong{grid-column:3;grid-row:2;font:700 12px Oxanium;color:#fff;text-align:right}
+.upc:disabled{opacity:.5}
+#pPerks{display:flex;flex-wrap:wrap;gap:6px}#pPerks span{border:1px solid rgba(255,195,77,.4);color:var(--gold);padding:3px 9px;border-radius:3px;font-size:12.5px;font-weight:700}
+#pPerks small{color:var(--dim)}
+.foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#prep .foot{position:sticky;bottom:0;z-index:2;margin:0 -18px;padding:10px 18px max(10px,env(safe-area-inset-bottom));background:linear-gradient(rgba(6,9,13,0),rgba(6,9,13,.92) 35%)}
+#goB{font-size:19px;padding:14px 42px}
+/* HUD */
+#topbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.sc{font:800 34px/1 Oxanium;min-width:54px;text-align:center}
+#sA{color:var(--ally)}#sE{color:var(--en)}
+#mid{text-align:center;min-width:120px}
+#tm{font:700 22px/1.1 Oxanium;letter-spacing:.04em}
+#tm.low{color:#ff8a70;animation:pul .5s infinite alternate}
+@keyframes pul{to{transform:scale(1.08)}}
+.gbar{display:flex;gap:4px;margin-top:4px}
+.gbar div{width:60px;height:4px;background:rgba(255,255,255,.15);overflow:hidden}
+.gbar div:first-child{direction:rtl}
+#barA{height:100%;background:var(--ally)}#barE{height:100%;background:var(--en)}
+#modeL{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);font-size:12px;color:#c9d2de;white-space:nowrap;text-shadow:0 1px 4px #000;letter-spacing:.06em}
+#mm{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;width:144px;border:1px solid rgba(255,255,255,.15);border-radius:3px;image-rendering:pixelated}
+@media(max-width:600px){#mm{width:96px;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}.sc{font-size:28px;min-width:40px}#feed{top:calc(max(8px,env(safe-area-inset-top)) + 70px)}}
+#feed{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 46px);right:10px;display:grid;gap:3px;justify-items:end;font-size:12.5px}
+#feed div{background:rgba(8,12,18,.65);padding:2px 8px;border-radius:2px;display:flex;gap:6px;align-items:center;animation:fin .25s}
+#feed i{font-style:normal;color:#ccc}#feed .a{color:var(--ally)}#feed .e{color:var(--en)}
+@keyframes fin{from{transform:translateX(20px);opacity:0}}
+#lb{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(260px,44vw);text-shadow:0 1px 3px #000}
+#opN{font-size:12px;color:#c9d2de;letter-spacing:.08em}
+.hpw{display:flex;align-items:center;gap:8px}
+#hpN{font:800 28px/1 Oxanium;min-width:46px}
+.hpb{flex:1;display:grid;gap:3px}
+.hpb div{height:9px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);transform:skewX(-18deg);overflow:hidden}
+.hpb div+div{height:5px}
+#hpF{height:100%;background:linear-gradient(90deg,#33c7a0,#6ff0c0);transition:width .15s}#hpF.low{background:linear-gradient(90deg,#d93a2a,#ff7a5c)}
+#arF{height:100%;background:linear-gradient(90deg,#9fb8d8,#e4f0ff)}
+#rb{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 3px #000;display:flex;align-items:flex-end;gap:14px}
+#wN{font-size:12px;color:#c9d2de;letter-spacing:.06em}
+#ammo{font:800 34px/1 Oxanium}#ammo small{font-size:16px;color:#aab4c2;margin-left:2px}
+.relb{height:3px;background:rgba(255,255,255,.12);margin-top:4px}#relF{height:100%;background:var(--gold)}
+#gBtn{pointer-events:auto;position:relative;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(14,19,27,.7);display:grid;place-items:center;overflow:hidden;touch-action:none}
+#gBtn.empty{opacity:.45}
+#gIc{font-size:24px;line-height:1;z-index:1}
+#gCd{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.15)}
+#gCh{position:absolute;bottom:5px;left:0;right:0;font-size:8px;letter-spacing:1px;color:var(--gold);z-index:1}
+#gN{font-size:11px;color:#c9d2de;text-align:center;margin-top:3px}
+#tBtns{position:absolute;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px)}
+#rBtn{pointer-events:auto;width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(14,19,27,.7);font-size:13px;font-weight:700}
+#pauseB{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;pointer-events:auto}
+#banner{position:absolute;top:24%;left:0;right:0;text-align:center;opacity:0;transform:scale(1.1);transition:opacity .3s,transform .3s;pointer-events:none}
+#banner.on{opacity:1;transform:none}
+#banner b{display:block;font:400 clamp(30px,6vw,52px) "Dela Gothic One";letter-spacing:.06em;text-shadow:0 4px 20px rgba(0,0,0,.7)}
+#banner small{display:block;font-size:15px;color:#d7dee8;letter-spacing:.1em;text-shadow:0 2px 8px #000}
+#banner.gold b{background:linear-gradient(180deg,#fff,#ffc34d);-webkit-background-clip:text;background-clip:text;color:transparent}
+#banner.win b{font-size:clamp(48px,10vw,96px)}
+#banner.lose b{color:#ff8a78;font-size:clamp(48px,10vw,96px)}
+#toast{position:absolute;top:34%;left:50%;transform:translateX(-50%);background:rgba(10,14,20,.8);padding:6px 16px;border-radius:3px;font-weight:700;opacity:0;white-space:nowrap}
+#toast.on{animation:tst 1.8s}
+@keyframes tst{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#intro{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 76px);transform:translate(-50%,-10px);display:flex;gap:12px;align-items:center;background:rgba(30,8,8,.86);border:1px solid rgba(255,90,74,.5);padding:10px 16px;border-radius:5px;width:min(460px,92vw);opacity:0;transition:opacity .4s,transform .4s}
+#intro.on{opacity:1;transform:translate(-50%,0)}
+#intro i{font-style:normal;font-size:34px}#intro small{color:var(--en);font-weight:800;letter-spacing:.2em;font-size:11px}#intro b{display:block;font-size:18px}#intro span{font-size:13px;color:#e8d4d0}
+#tut{position:absolute;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px);z-index:1;transform:translateX(-50%);background:rgba(10,14,20,.78);padding:8px 16px;border-radius:4px;font-size:13px;color:#dfe6ee;width:max-content;max-width:92vw;text-align:center;opacity:0;transition:opacity .5s}
+#tut.on{opacity:1}#tut b{color:var(--gold)}
+#dead{position:absolute;inset:0;display:grid;place-items:center;background:rgba(40,0,0,.25);opacity:0;transition:opacity .3s}
+#dead.on{opacity:1}#dead div{text-align:center;text-shadow:0 2px 10px #000}
+#deadBy{font-size:16px;color:#ffb0a4}#deadT{font:800 54px Oxanium}
+#pause{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,6,10,.7);z-index:6}
+#pause.on{display:grid}
+#pause .card{display:grid;gap:10px;min-width:260px;text-align:center}
+/* 結果 */
+#rTitle,#eTitle{font:400 clamp(44px,9vw,84px)/1 "Dela Gothic One";margin:0;letter-spacing:.06em}
+.win{background:linear-gradient(180deg,#fff,#ffc34d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lose{color:#ff8a78}
+#rSub{color:var(--dim)}
+#rScore{display:flex;gap:18px;align-items:center;font-family:Oxanium}#rScore b{font-size:44px}#rScore .a{color:var(--ally)}#rScore .e{color:var(--en)}#rScore i{font-style:normal;color:var(--dim);font-family:"Zen Kaku Gothic New"}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-weight:500;color:var(--dim);font-size:11px;text-align:right;padding:4px 8px}th:first-child{text-align:left}
+td{padding:5px 8px;text-align:right;border-top:1px solid var(--line);font-family:Oxanium,"Zen Kaku Gothic New"}td:first-child{text-align:left;font-family:"Zen Kaku Gothic New"}
+tr.a td:first-child{color:var(--ally)}tr.e td:first-child{color:var(--en)}tr.me{background:rgba(255,195,77,.1)}
+td em{font-style:normal;font:800 10px Oxanium;background:var(--gold);color:#1a1005;padding:1px 5px;border-radius:2px;margin-right:6px}
+#rMine b{color:var(--gold);font-family:Oxanium;font-size:18px}
+#kList{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){#kList{grid-template-columns:1fr}}
+.pk{text-align:left;border:1px solid rgba(255,195,77,.35);background:linear-gradient(160deg,rgba(255,195,77,.12),rgba(14,19,27,.9) 60%);border-radius:6px;padding:20px 18px;min-height:130px;transition:transform .15s,border-color .2s}
+.pk:hover{transform:translateY(-3px);border-color:var(--gold)}
+.pk b{display:block;font:400 24px "Dela Gothic One";color:var(--gold);margin-bottom:6px}.pk span{color:#d3dae3;font-size:14px}
+#kNew{color:var(--ally);font-weight:700}
+.trail{font-size:22px;letter-spacing:2px}
+#help{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,6,10,.8);z-index:7;overflow:auto;padding:20px}
+#help.on{display:grid}
+#help .card{max-width:640px;font-size:14px;color:#d3dae3}
+#help h4{margin:12px 0 4px;color:var(--gold);font-size:14px}
+#help p{margin:4px 0}
+#nogl{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:20px;z-index:9;background:#0b0e13}#nogl.on{display:grid}
+/* HUDの読みやすさ: 上下に薄い暗幕（雪や砂の明るい地図でも文字が沈まない） */
+#hud::before,#hud::after{content:'';position:absolute;left:0;right:0;pointer-events:none}
+#hud::before{top:0;height:calc(max(8px,env(safe-area-inset-top)) + 86px);background:linear-gradient(rgba(6,9,13,.62),rgba(6,9,13,0))}
+#hud::after{bottom:0;height:calc(max(12px,env(safe-area-inset-bottom)) + 96px);background:linear-gradient(rgba(6,9,13,0),rgba(6,9,13,.62))}
+#modeL{background:rgba(6,9,13,.5);padding:2px 10px;border-radius:3px}
+#modeL,#wN,#opN,#gN,#ammo,#hpN,#tm,.sc{text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.85)}
+@media(orientation:portrait) and (max-width:600px){#mm{width:72px}}
+/* 戦役 */
+#cWarn{color:#ffb0a4;font-size:13px;margin-bottom:8px}
+#cList{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){#cList{grid-template-columns:1fr}}
+.cpc{text-align:left;border:1px solid var(--line);background:linear-gradient(160deg,rgba(69,217,238,.08),rgba(14,19,27,.92) 55%);border-radius:6px;padding:16px;display:grid;gap:8px;align-content:start;transition:transform .15s,border-color .2s}
+.cpc:hover{transform:translateY(-3px);border-color:var(--ally)}
+.cph{display:flex;align-items:center;gap:8px}.cph b{font:400 24px "Dela Gothic One"}.cph em{font-style:normal;color:var(--gold);letter-spacing:2px}
+.cph strong{margin-left:auto;font-size:11px;background:var(--gold);color:#1a1005;padding:2px 7px;border-radius:2px}
+.cpc span{color:#d3dae3;font-size:13.5px}.cpc small{color:var(--dim);font-size:12px}
+.cpp{display:flex;gap:4px}.cpp i{font-style:normal;font-size:11px;width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--line);border-radius:2px;color:#c9d2de}
+#deadCam{margin-top:6px;font-size:12.5px;color:#ff9c8c;letter-spacing:.06em}
+/* 倒されたときは画面中央（撃破した敵）を空ける */
+#dead{place-items:end center;padding-bottom:max(120px,18vh);background:radial-gradient(ellipse at center,rgba(40,0,0,0) 30%,rgba(40,0,0,.35))}
+/* スマホ: 開始直後の表示を小さく・邪魔にならない位置へ */
+#hud.tch #tut{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px);font-size:11.5px;padding:5px 10px;max-width:min(560px,86vw);opacity:0}
+#hud.tch #tut.on{opacity:.92}
+#hud.tch #banner{top:calc(max(8px,env(safe-area-inset-top)) + 74px)}
+#hud.tch #banner b{font-size:22px}#hud.tch #banner small{font-size:11.5px}
+#hud.tch #banner.win b,#hud.tch #banner.lose b{font-size:44px}
+#hud.tch #intro{top:calc(max(8px,env(safe-area-inset-top)) + 136px);width:min(300px,78vw);padding:6px 10px;gap:8px;background:rgba(30,8,8,.72)}
+#hud.tch #intro i{font-size:20px}#hud.tch #intro b{font-size:13.5px;display:inline;margin-right:6px}#hud.tch #intro small{font-size:9.5px;display:block}#hud.tch #intro span{font-size:11px;line-height:1.35;display:block}
+@media(orientation:landscape){#hud.tch #banner{top:calc(max(8px,env(safe-area-inset-top)) + 64px)}#hud.tch #intro{top:calc(max(10px,env(safe-area-inset-top)) + 112px);left:10px;transform:translate(0,-10px);width:min(300px,34vw)}#hud.tch #intro.on{transform:none}#hud.tch #tut{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 80px)}}
+#mtoast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(20,26,36,.95);padding:8px 18px;border-radius:4px;opacity:0;z-index:8}
+#mtoast.on{animation:tst 2s}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="vig"></div>
+
+<div id="title" class="scr">
+  <div class="corner"><button class="sq muteB" aria-label="音">🔊</button></div>
+  <h1 id="logo">火線</h1>
+  <div id="logoEn">KASEN</div>
+  <p id="tag">5対5の見下ろし型タクティカル・シューター。遮蔽に潜み、壁を崩し、3つの戦役を越えろ。</p>
+  <div class="menu">
+    <button class="btn" id="contB">続きから<small>前回の作戦の続き</small></button>
+    <button class="btn pri" id="newB">作戦を始める</button>
+    <button class="btn" id="dailyB">今日の作戦<small id="dailyInfo">毎日かわる一戦</small></button>
+    <button class="btn" id="helpB">遊び方</button>
+  </div>
+  <div id="credit">画像・音・地図はすべてコードで生成 ／ 外部素材なし</div>
+</div>
+
+<div id="camps" class="scr"><div class="page" style="max-width:980px">
+  <div class="hd"><h2>戦役を選ぶ</h2><span style="flex:1"></span><button class="sq muteB">🔊</button></div>
+  <div id="cWarn">進行中の作戦は破棄されて、選んだ戦役の最初から始まる。</div>
+  <div id="cList"></div>
+  <div class="foot"><button class="btn" id="cBack">戻る</button></div>
+</div></div>
+
+<div id="prep" class="scr"><div class="page">
+  <div class="hd"><h2>作戦準備</h2><span class="chip" id="pOp"></span><span class="chip">予備 <b id="pRes"></b></span><span class="chip">戦功 <b id="pCr"></b></span>
+    <span style="flex:1"></span><button class="sq muteB">🔊</button></div>
+  <div class="grid3">
+    <div class="card"><h3>作戦</h3><div id="pPath"></div><div id="pTitle"></div><div id="pMap"></div><div id="pRule"></div><h3 style="margin-top:12px">敵の編成</h3><div id="pEnemy"></div></div>
+    <div class="card"><h3>隊員を選ぶ</h3><div id="pOps"></div><div id="pOpTx"></div></div>
+    <div class="card"><h3>強化（戦功を使う）</h3><div id="pUpg"></div><h3 style="margin-top:14px">強化札</h3><div id="pPerks"></div></div>
+  </div>
+  <div class="foot"><button class="btn" id="backB">タイトルへ</button><button class="btn pri" id="goB">出撃</button></div>
+</div></div>
+
+<div id="daily" class="scr"><div class="page" style="max-width:640px">
+  <div class="hd"><h2>今日の作戦</h2></div>
+  <div class="card"><div id="dInfo"></div></div>
+  <div class="card"><h3>隊員を選ぶ（全員使える・強化は2段）</h3><div id="dOps"></div></div>
+  <div class="foot"><button class="btn" id="dBack">戻る</button><button class="btn pri" id="dGo">出撃</button></div>
+</div></div>
+
+<div id="hud" class="scr">
+  <canvas id="mm"></canvas>
+  <div id="topbar"><div class="sc" id="sA">0</div><div id="mid"><div id="tm" class="num">3:00</div><div class="gbar"><div><div id="barA"></div></div><div><div id="barE"></div></div></div></div><div class="sc" id="sE">0</div></div>
+  <div id="modeL"></div>
+  <div id="feed"></div>
+  <div id="lb"><div id="opN"></div><div class="hpw"><div id="hpN">100</div><div class="hpb"><div><div id="hpF"></div></div><div><div id="arF"></div></div></div></div></div>
+  <div id="rb"><div><div id="wN"></div><div id="ammo"></div><div class="relb"><div id="relF"></div></div></div><div><button id="gBtn"><div id="gCd"></div><span id="gIc">✹</span><span id="gCh"></span></button><div id="gN"></div></div></div>
+  <div id="tBtns"><button id="rBtn">装填</button></div>
+  <button class="sq" id="pauseB" style="top:auto;bottom:auto">Ⅱ</button>
+  <div id="banner"></div><div id="toast"></div><div id="intro"></div><div id="tut"></div>
+  <div id="dead"><div><div id="deadBy"></div><div id="deadT"></div><div style="color:#c9d2de;font-size:13px">秒後に復帰</div><div id="deadCam"></div></div></div>
+</div>
+<div id="pause"><div class="card"><h3>一時停止</h3><button class="btn pri" id="resB">続ける</button><button class="btn muteB">🔊</button><button class="btn" id="quitB">撤退する<small id="quitS" style="display:block;font-size:11px;color:#9aa6b5;font-weight:500">敗北扱い・予備が1つ減る</small></button></div></div>
+
+<div id="result" class="scr"><div class="page" style="max-width:760px">
+  <div><h1 id="rTitle"></h1><div id="rSub"></div></div>
+  <div id="rScore"></div>
+  <div class="card"><table id="rTable"></table></div>
+  <div class="card" id="rMine"></div>
+  <div class="foot"><button class="btn" id="rNext2">タイトルへ</button><button class="btn pri" id="rNext">次へ</button></div>
+</div></div>
+
+<div id="perk" class="scr"><div class="page" style="max-width:900px">
+  <div class="hd"><h2>強化札を1枚選ぶ</h2></div><div id="kNew"></div>
+  <div id="kList"></div>
+</div></div>
+
+<div id="end" class="scr"><div class="page" style="max-width:640px;text-align:center">
+  <h1 id="eTitle"></h1><div class="card" id="eBody" style="font-size:16px"></div>
+  <div class="foot" style="justify-content:center"><button class="btn" id="eCopy">結果をコピー</button><button class="btn pri" id="eBack">タイトルへ</button></div>
+</div></div>
+
+<div id="help"><div class="card">
+  <h3>遊び方</h3>
+  <p>5人の隊で5人の敵と撃ち合う。<b>殲滅戦</b>は先に規定の撃破数、<b>制圧戦</b>は光る拠点に自分の隊だけが入っていると点が入る。倒されても数秒で復帰する。</p>
+  <h4>操作（PC）</h4><p>WASD 移動 ／ マウス 照準 ／ 左クリック 射撃 ／ R 装填 ／ 右クリック・G・Q 長押しで狙い、離して投擲 ／ Esc 一時停止</p>
+  <h4>操作（スマホ）</h4><p>左半分を押して移動 ／ 見えている敵には自動で照準して撃つ。右半分を押して倒すと狙う方向を自分で選べ、大きく倒すと射撃（近くの敵に吸い付く）／ 装備ボタンを引いて離すと投擲、軽く押すと近くの敵へ</p>
+  <h4>遮蔽と破壊</h4><p>木箱・土のう・車などの低い遮蔽のすぐ後ろにいると、正面からの弾をほとんど防げる。壁は高いほど視線も弾も止めるが、レンガや木の壁は撃ち続けるか爆発で崩れる。ガラスは撃てば割れて通れる。赤い樽と車は爆発する。</p>
+  <h4>視界</h4><p>見えているのは自分の視線が届く範囲だけ。暗い場所にいる敵は見えない。銃声のした場所は小地図に赤い輪で出る。</p>
+  <h4>戦役</h4><p>続きものの作戦をまとめたものが戦役。今は3つあり、どれからでも始められる。倒されると、自分を倒した敵の視点にカメラが移る。</p>
+  <h4>成長</h4><p>作戦ごとに戦功が入り、火力・防具・機動・装備・分隊を強化できる。勝つと強化札を1枚選べる。作戦を越えると新しい隊員が加わる。負けると予備が1つ減り、0で作戦失敗。</p>
+  <div class="foot"><button class="btn pri closeH">わかった</button></div>
+</div></div>
+<div id="nogl"><div>この端末では WebGL が使えないため遊べません。<br>別のブラウザか端末でお試しください。</div></div>
+<div id="mtoast"></div>
+<script>

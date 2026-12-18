@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>寝返り NEGAERI</title>
+<meta name="claude:search" content="和風の見下ろし型サバイバルアクション。三人の仲間と自動攻撃で妖怪の大群を夜明けまで生き延びながら、仲間の一人に紛れた裏切り者を兆しから推理し、祠で追放する。闇夜の旧街道を提灯の灯りが照らす。サバイバーズ系と人狼・社会的推理の掛け合わせ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 不穏な民話。仲間を信じたいが、誰かが夜に通じている。
+   IDEA: 大群を自動で祓いながら、三人の仲間の「兆し」を観察し、祠で一人を追放する。
+   PICTURE: 全画面キャンバス、闇の中の提灯の灯。外部アセットなし。
+   COLOUR and TYPE: 深い藍の闇、琥珀の灯、仲間の色（朱・緑青・浅葱）、裏切りの紫。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#f4e7cc;--amber:#ffbf66;--dim:#b8a888;--night:#05070f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.hud.on{opacity:1}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+#timer{font:800 22px/1 "Shippori Mincho B1",serif;letter-spacing:.06em;text-shadow:0 0 12px rgba(255,190,100,.5)}
+#timer small{font:500 13px "Zen Kaku Gothic New",sans-serif;color:var(--dim);margin-right:8px;letter-spacing:0}
+#boss{display:none;width:min(520px,80vw);text-align:center;font:700 15px "Shippori Mincho B1",serif;color:#ffb3bf}
+#boss i{display:block;height:8px;margin-top:4px;background:rgba(40,8,20,.8);border:1px solid rgba(255,80,110,.5);border-radius:4px;overflow:hidden}
+#boss b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7a0f2c,#ff3b5c);transition:width .15s}
+.bot{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,88vw);display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3.2em;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
+.bar span:first-child{font:800 17px "Shippori Mincho B1",serif;color:var(--ink);text-align:right}
+.bar span:last-child{font-variant-numeric:tabular-nums}
+.bar i{display:block;height:10px;border-radius:5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,220,170,.18);overflow:hidden}
+.bar b{display:block;height:100%;width:50%;border-radius:5px;transition:width .12s}
+#lb{background:linear-gradient(90deg,#b8501c,#ffc266 70%,#fff0c8);box-shadow:0 0 10px #ffb24f}
+#xb{background:linear-gradient(90deg,#3d6f8f,#9fe8ff)}
+.xp i{height:6px}
+.btn{pointer-events:auto;border:1px solid rgba(255,210,150,.35);background:rgba(20,16,12,.6);color:var(--ink);border-radius:999px;font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;width:44px;height:44px;z-index:5}
+#dashBtn{position:absolute;right:28px;bottom:110px;width:76px;height:76px;font-size:24px;display:none;background:rgba(40,30,60,.45)}
+.touch #dashBtn{display:block}
+.scr{position:fixed;inset:0;display:none;place-items:center;padding:24px;background:radial-gradient(ellipse at center,rgba(5,7,15,.35),rgba(5,7,15,.85));z-index:4}
+.scr.on{display:grid}
+.panel{max-width:640px;text-align:center}
+h1{font:800 clamp(64px,14vw,132px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.08em;color:#fff3dc;text-shadow:0 0 30px rgba(255,170,80,.55),0 0 80px rgba(255,140,60,.3)}
+h2{font:800 clamp(36px,7vw,52px)/1.1 "Shippori Mincho B1",serif;margin:0 0 10px;color:#fff3dc;text-shadow:0 0 24px rgba(255,170,80,.45)}
+.sub{font:700 15px "Shippori Mincho B1",serif;letter-spacing:.3em;color:var(--amber);margin:10px 0 22px}
+.story{color:#d9cbb0;margin:0 auto 22px;max-width:30em;text-wrap:balance}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;color:var(--dim);font-size:14px;margin:18px 0 6px}
+.keys b{color:var(--ink);font-weight:700}
+.go{pointer-events:auto;padding:14px 40px;font-size:20px;background:linear-gradient(#5a3514,#2a170a);border-color:#ffbf66;box-shadow:0 0 24px rgba(255,170,80,.35);min-height:52px}
+.go:hover,.go:focus-visible{background:linear-gradient(#7a4a1c,#3a200e);outline:none}
+.best{color:var(--dim);font-size:14px;margin-top:14px;min-height:1.5em}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.card{pointer-events:auto;cursor:pointer;padding:18px 14px 16px;border-radius:14px;border:1px solid rgba(255,200,130,.35);background:linear-gradient(170deg,#2c2218,#130e0a);color:var(--ink);text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s;font:inherit}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:#ffc266;box-shadow:0 10px 30px rgba(255,160,60,.3);outline:none}
+.card .k{font:800 46px/1.1 "Shippori Mincho B1",serif;color:#ffd08a;text-shadow:0 0 18px rgba(255,170,80,.7)}
+.card .n{font:800 18px "Shippori Mincho B1",serif;margin:6px 0 4px}
+.card .d{font-size:13.5px;color:#d9cbb0;min-height:3em}
+.card .p{margin-top:8px;letter-spacing:3px;color:#ffbf66;font-size:12px}
+.card .h{font-size:12px;color:var(--dim);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px auto 22px;max-width:420px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,220,170,.15);border-radius:10px;padding:10px 6px}
+.stats b{display:block;font:800 26px "Shippori Mincho B1",serif;color:#ffd9a0}
+.stats span{font-size:13px;color:var(--dim)}
+@media(max-width:600px){.cards{grid-template-columns:1fr;gap:10px}.card{display:grid;grid-template-columns:56px minmax(0,1fr);text-align:left;align-items:center;column-gap:12px;padding:12px}.card .k{grid-row:span 4;font-size:38px;text-align:center}.card .n{margin:0}.card .d{min-height:0}.card .p{margin-top:2px}}
+@media(prefers-reduced-motion:reduce){.card,.hud{transition:none}}
+#hp{background:linear-gradient(90deg,#7a1020,#ff5a5a 70%,#ffd0c8);box-shadow:0 0 10px #ff4f4f}
+#allies{position:absolute;top:max(100px,calc(env(safe-area-inset-top) + 92px));left:10px;display:grid;gap:6px;width:150px}
+.al{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;align-items:center;font-size:12px;color:var(--dim);transition:opacity .4s}
+.al .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 15px "Shippori Mincho B1",serif;color:#160e08;box-shadow:0 0 10px rgba(0,0,0,.6)}
+.al .nm{color:var(--ink);font-weight:700;display:flex;justify-content:space-between}
+.al .nm em{font-style:normal;color:#d7a8ff;font-size:11px}
+.al i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}
+.al i b{display:block;height:100%;background:#9fd27a}
+.al.gone{opacity:.32}.al.down i b{background:#c44}
+#log{position:absolute;right:10px;top:max(100px,calc(env(safe-area-inset-top) + 92px));width:min(250px,46vw);display:grid;gap:4px;justify-items:end}
+#log div{font-size:12.5px;background:rgba(10,8,16,.62);border:1px solid rgba(200,160,255,.18);padding:3px 9px;border-radius:8px;color:#e6dcf5;animation:lg 6s forwards}
+#log div b{font-weight:700}
+@keyframes lg{0%{opacity:0;transform:translateX(10px)}6%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#banner{position:absolute;left:0;right:0;top:34%;text-align:center;font:800 clamp(26px,5vw,44px)/1.2 "Shippori Mincho B1",serif;color:#fff1d8;text-shadow:0 0 24px rgba(255,170,80,.7);opacity:0;transition:opacity .4s}
+#banner small{display:block;font:700 15px "Zen Kaku Gothic New",sans-serif;color:#e6d6b8;margin-top:6px}
+#banner.on{opacity:1}
+#shrinePtr{position:absolute;width:44px;height:44px;margin:-22px;display:none;font:800 20px "Shippori Mincho B1",serif;color:#fff;place-items:center;border-radius:50%;background:radial-gradient(#ffcf7a,#b8501c);box-shadow:0 0 18px #ffb24f}
+.jt{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:14px}
+.jt th,.jt td{padding:7px 4px;border-bottom:1px solid rgba(255,220,170,.12);text-align:center}
+.jt th{font-weight:500;color:var(--dim);font-size:12px}
+.jt td.n{text-align:left;font:800 16px "Shippori Mincho B1",serif;white-space:nowrap}
+.jt td.n span{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.jt tr.gone td{opacity:.35}
+.jt td b{font:800 18px "Shippori Mincho B1",serif;color:#ffd9a0}
+.jt td b.z{color:rgba(255,255,255,.25)}
+.ban{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
+.ban .btn{padding:10px 18px;min-height:46px}
+.ban .btn.x{border-color:#c98cff;background:rgba(60,20,80,.55)}
+.ban .btn.x:hover,.ban .btn.x:focus-visible{background:rgba(100,40,130,.7);outline:none}
+.hint{font-size:12.5px;color:var(--dim);margin:6px auto 0;max-width:34em}
+.share{white-space:pre;font:15px/1.5 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(255,220,170,.15);border-radius:10px;padding:10px 14px;display:inline-block;text-align:left;margin:0 0 14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.sub2{font-size:13px;color:var(--dim)}
+.card.syn{border-color:#c98cff;background:linear-gradient(170deg,#2a1838,#120a18)}
+.card.syn .k{color:#e4c2ff;text-shadow:0 0 18px rgba(190,120,255,.8)}
+.card .who{font-size:11.5px;color:#cfa6ff;margin-top:2px}
+@media(max-width:600px){.sub{letter-spacing:.12em;font-size:13px}#allies{width:118px;top:max(96px,calc(env(safe-area-inset-top) + 88px))}.al{font-size:11px}#log{width:52vw}#log div{font-size:11.5px}.jt{font-size:12px}.jt td.n{font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div class="top"><div id="timer"><small id="tml">夜明けまで</small><span id="tm">7:00</span></div><div id="boss"><span id="bn">寝返りの鬼</span><i><b id="bb"></b></i></div></div>
+  <div id="allies"></div>
+  <div id="log"></div>
+  <div id="banner"></div>
+  <div id="shrinePtr">祠</div>
+  <div class="bot">
+    <div class="bar"><span>命</span><i><b id="hp"></b></i><span id="hv">100</span></div>
+    <div class="bar xp"><span id="lvl">壱</span><i><b id="xb"></b></i><span id="kc">0</span></div>
+  </div>
+  <button class="btn" id="dashBtn" aria-label="ダッシュ">渡</button>
+</div>
+<button class="btn" id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>寝返り</h1>
+  <div class="sub">NEGAERI ・ 仲間の一人は、夜に通じている</div>
+  <p class="story">百鬼の湧く旧街道を、三人の仲間と夜明けまで歩き抜け。札は勝手に飛ぶ。あなたがすべきは、生き延びることと、<b>仲間を見ること</b>。魂を掠める手、鬼が避ける背中、闇へ離れる足。祠で一人を追放できる。外せば、ただ戦力を失う。</p>
+  <div class="row"><button class="btn go" id="start">夜道を行く</button><button class="btn go" id="daily" style="background:linear-gradient(#3a2050,#1a0e26);border-color:#c98cff">今夜の道</button></div>
+  <div class="keys"><span><b>WASD</b> 移動</span><span><b>マウス</b> 照準（自動射撃）</span><span><b>Space</b> 影渡り</span><span><b>Esc</b> 一時停止</span><span><b>M</b> 音</span></div>
+  <div class="keys"><span>スマホ：ドラッグで移動、「渡」でダッシュ、照準は自動</span></div>
+  <div class="best" id="best"></div>
+</div></div>
+
+<div class="scr" id="sLevel"><div class="panel" style="max-width:780px">
+  <h2>力が満ちる</h2><div class="story" style="margin:0 auto">ひとつ選べ（1・2・3 キーでも選べる）。仲間に託した力は、その仲間のものになる。</div>
+  <div class="cards" id="cards"></div>
+</div></div>
+
+<div class="scr" id="sShrine"><div class="panel" style="max-width:640px">
+  <h2 id="shT">一の祠</h2>
+  <p class="story" style="margin-bottom:6px" id="shS">祠の灯が、あなたの見たものを映す。夜に通じた者がいるなら、ここで追い払える。</p>
+  <table class="jt" id="jt"></table>
+  <div class="hint">兆しは誰にでも起きうる。偶然か、度重なるか。種類の偏りを見よ。<br>見えなかったことは記録されない。</div>
+  <div class="ban" id="banBtns"></div>
+</div></div>
+
+<div class="scr" id="sReveal"><div class="panel">
+  <h2 id="rvT"></h2><p class="story" id="rvS"></p>
+  <button class="btn go" id="rvGo">進む</button>
+</div></div>
+
+<div class="scr" id="sPause"><div class="panel"><h2>一時停止</h2><p class="story">夜はまだ明けない。</p><button class="btn go" id="resume">続ける</button></div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">夜が明けた</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eTime">0:00</b><span>生存時間</span></div><div><b id="eKill">0</b><span>祓った鬼</span></div><div><b id="eLv">1</b><span>到達位階</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="btn go" id="again">もう一度</button><button class="btn go" id="copy" style="font-size:16px;padding:12px 26px">結果をコピー</button></div>
+  <div class="best" id="best2"></div>
+</div></div>
+
+<script>

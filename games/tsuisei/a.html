@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>墜星 TSUISEI</title>
+<meta name="claude:search" content="墜ちた星に取り残された調査隊の三人称3Dアクション。時間が経つほど敵は強く多くなる。敵を倒して得た金で箱を開け、無限に重なる品目を集めて組み合わせを育てる。転送門を起動し、充填の間に現れる主を倒して次の地へ。五つの地を一巡したら、さらに巡るか星核で決着をつけるか。隊員5人、品目70種以上、敵9種と主5体。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 墜ちた星で生き延びる調査隊の記録。乾いた軍の通信のように短く。
+   IDEA: 時間は敵の味方。急ぐか、拾うか。重ねた品目が化けていく快感。
+   PICTURE: 鮮やかな異星の地形に、くっきりした敵の輪郭と光る眼。ゼロアセット、全て手続き生成。
+   COLOUR and TYPE: 墨 #0b0d12、琥珀 #ffb040、月 #6ab4ff、血 #ff4a4a。Chakra Petch(数字)+ 禅角ゴシック + しっぽり明朝(題字)。 */
+:root{color-scheme:dark;--ink:#eef0f4;--dim:#9aa2b0;--amb:#ffb040;--bg:#0b0d12;--line:rgba(255,176,64,.35);--pan:rgba(10,12,18,.72);--num:"Chakra Petch",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+/* ---- HUD ---- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+#dmg{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.dn{position:absolute;left:0;top:0;font:700 17px var(--num);color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;will-change:transform}
+.dn.crit{color:#ff4a3a;font-size:24px}
+.dn.hurt{color:#ff6a6a;font-size:19px}
+.dn.heal{color:#7affa0}
+.dn.proc{color:#ffd060;font-size:15px}
+#xh{position:fixed;left:50%;top:50%;width:0;height:0;z-index:3}
+#xh i{position:absolute;background:#fff;box-shadow:0 0 2px #000,0 0 0 1px rgba(0,0,0,.5)}
+#xh .c{width:4px;height:4px;left:-2px;top:-2px;border-radius:50%}
+#xh .l,#xh .r{width:9px;height:2px;top:-1px}#xh .t,#xh .b{width:2px;height:9px;left:-1px}
+#hit{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px;z-index:3;opacity:0;transition:opacity .12s}
+#hit:before,#hit:after{content:"";position:absolute;left:50%;top:50%;width:22px;height:2px;margin:-1px -11px;background:#fff;transform:rotate(45deg);box-shadow:0 0 3px #000}
+#hit:after{transform:rotate(-45deg)}
+#hit.crit:before,#hit.crit:after{background:#ff4a3a}
+#hit.kill:before,#hit.kill:after{background:#ffb040;width:30px;margin:-1px -15px}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(200,0,0,.55));transition:opacity .2s}
+#lowhp{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(120,0,0,.6))}
+#scope{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(circle at center,transparent 28vmin,rgba(0,0,0,.92) 29vmin)}
+.box{background:var(--pan);border:1px solid rgba(255,255,255,.08);border-radius:6px}
+#tl{position:fixed;left:14px;top:12px;display:flex;flex-direction:column;gap:6px}
+#gold{font:700 22px var(--num);color:#ffd870;text-shadow:0 2px 0 #000;padding:2px 10px}
+#gold small{font-size:13px;color:#6ab4ff;margin-left:10px}
+#items{position:fixed;left:14px;top:52px;right:280px;display:flex;flex-wrap:wrap;gap:3px;max-height:120px;overflow:hidden}
+#items .it{width:34px;height:34px;position:relative}
+#items canvas{width:34px;height:34px;display:block}
+#items b{position:absolute;right:-1px;bottom:-3px;font:700 11px var(--num);text-shadow:0 1px 2px #000,0 0 3px #000}
+#tr{position:fixed;right:14px;top:12px;width:250px}
+#clock{display:flex;align-items:baseline;justify-content:space-between;padding:4px 10px}
+#clock b{font:700 26px var(--num);letter-spacing:.04em}
+#clock span{font:700 13px var(--num);color:var(--dim)}
+#diffbar{height:30px;position:relative;overflow:hidden;margin-top:4px;border-radius:5px;border:1px solid rgba(255,255,255,.12)}
+#diffstrip{position:absolute;left:0;top:0;height:100%;display:flex;will-change:transform}
+#diffstrip div{width:90px;height:100%;display:grid;place-items:center;font:700 14px "Zen Kaku Gothic New";text-shadow:0 1px 2px #000;flex:none;border-right:1px solid rgba(0,0,0,.3)}
+#diffnow{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+#stagename{font:700 12px var(--num);color:#d8dce4;text-shadow:0 1px 2px #000,0 0 4px #000;text-align:right;margin-top:3px;letter-spacing:.06em}
+#obj{margin-top:6px;padding:6px 10px;font-size:13.5px}
+#obj b{color:var(--amb)}
+#obj .bar{height:5px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:5px;overflow:hidden}
+#obj .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6a30,#ffd060);width:0}
+#boss{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(560px,48vw);text-align:center}
+#boss .bn{font:800 20px "Shippori Mincho B1",serif;text-shadow:0 2px 4px #000}
+#boss .bt{font:700 11px var(--num);color:#ffb0a0;letter-spacing:.15em}
+#boss .hb{height:12px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.5);margin:3px 0 8px;position:relative;overflow:hidden;border-radius:2px}
+#boss .hb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff5040,#a01810)}
+#boss .hb u{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.5)}
+#bl{position:fixed;left:14px;bottom:14px;width:min(330px,38vw)}
+#lv{display:flex;align-items:center;gap:8px;margin-bottom:4px;font:700 13px var(--num)}
+#lv b{font-size:18px;color:var(--amb)}
+#xpb{flex:1;height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}#xpb i{display:block;height:100%;background:var(--amb);width:0}
+#hpb{height:22px;position:relative;background:rgba(40,0,0,.65);border:1px solid rgba(255,255,255,.25);border-radius:4px;overflow:hidden}
+#hpb .hp{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#78e070,#2f9a3a);transition:width .08s}
+#hpb .lag{position:absolute;left:0;top:0;bottom:0;background:#e05040;transition:width .5s .2s}
+#hpb .sh{position:absolute;top:0;bottom:0;background:linear-gradient(#a0d8ff,#3a88d8)}
+#hpb .ba{position:absolute;left:0;top:0;height:4px;background:#ffe070}
+#hpb span{position:absolute;inset:0;display:grid;place-items:center;font:700 13px var(--num);text-shadow:0 1px 2px #000}
+#buffs{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;min-height:22px}
+#buffs span{font:700 11px "Zen Kaku Gothic New";padding:1px 6px;border-radius:3px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2)}
+#skills{position:fixed;right:14px;bottom:14px;display:flex;gap:7px;align-items:flex-end}
+.sk{width:58px;height:58px;position:relative;border-radius:7px;background:rgba(14,16,24,.85);border:1px solid rgba(255,255,255,.22);overflow:hidden}
+.sk .g{position:absolute;inset:0;display:grid;place-items:center;font:800 28px "Shippori Mincho B1",serif;color:#f4ead8}
+.sk .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72)}
+.sk .n{position:absolute;inset:0;display:grid;place-items:center;font:700 19px var(--num);text-shadow:0 1px 3px #000}
+.sk .k{position:absolute;left:3px;top:1px;font:700 10px var(--num);color:var(--dim)}
+.sk .st{position:absolute;right:4px;bottom:1px;font:700 12px var(--num);color:var(--amb)}
+.sk.eq{width:50px;height:50px;margin-right:10px;border-color:rgba(255,154,48,.6)}
+.sk.eq canvas{width:100%;height:100%}
+.sk.ready{box-shadow:0 0 0 1px rgba(255,176,64,.4)}
+.sk.flash{animation:skf .25s}
+@keyframes skf{from{box-shadow:0 0 0 3px #fff}}
+#prompt{position:fixed;left:50%;top:62%;transform:translateX(-50%);font:700 16px "Zen Kaku Gothic New";text-shadow:0 2px 3px #000;white-space:nowrap}
+#prompt kbd{font:700 13px var(--num);background:#eee;color:#111;border-radius:4px;padding:1px 7px;margin-right:8px}
+#prompt .cost{color:#ffd870;margin-left:8px;font-family:var(--num)}
+#prompt .cost.no{color:#ff6a6a}
+#pick{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:10px 16px;max-width:min(560px,92vw);opacity:0;transition:opacity .3s,transform .3s}
+#pick.on{opacity:1;transform:translateX(-50%) translateY(-6px)}
+#pick canvas{width:52px;height:52px;flex:none}
+#pick b{font:800 19px "Shippori Mincho B1",serif;display:block}
+#pick span{font-size:13.5px;color:#d8dce4}
+#toast{position:fixed;left:50%;top:28%;transform:translateX(-50%);font:700 17px "Zen Kaku Gothic New";text-shadow:0 2px 3px #000;opacity:0;transition:opacity .25s;white-space:nowrap}
+#announce{position:fixed;left:0;right:0;top:22%;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4}
+#announce h2{margin:0;font:800 clamp(34px,5.5vw,64px)/1.1 "Shippori Mincho B1",serif;letter-spacing:.14em;text-shadow:0 4px 18px rgba(0,0,0,.8)}
+#announce p{margin:6px 0 0;font:700 15px var(--num);letter-spacing:.4em;color:var(--amb);text-shadow:0 2px 6px #000}
+#marks{position:fixed;inset:0;pointer-events:none;z-index:2}
+.mk{position:absolute;left:0;top:0;font:700 12px var(--num);text-align:center;transform:translate(-50%,-50%);text-shadow:0 1px 2px #000;white-space:nowrap}
+.mk i{display:block;margin:0 auto 2px;width:14px;height:14px;border:2px solid currentColor;transform:rotate(45deg)}
+.mk.tp{color:#ff7a50}.mk.tp i{width:18px;height:18px}
+.mk.it{color:#ffd870;font-size:11px}
+.mk.it i{width:9px;height:9px;border-width:2px}
+.mk.price{color:#ffd870;font-size:13px}
+.mk.price.no{color:#ff8080}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .6s}
+/* ---- 画面 ---- */
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:24px 18px;z-index:6}
+.scr.on{display:grid}
+.scr.dim{background:rgba(6,8,12,.82)}
+.panel{margin:auto;width:min(980px,100%)}
+h1{font:800 clamp(70px,13vw,150px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.08em;color:#fff4e4;text-shadow:0 0 40px rgba(255,140,40,.55),0 6px 0 #3a1808}
+h2{font:800 clamp(26px,4vw,40px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px}
+.sub{font:700 14px var(--num);letter-spacing:.42em;color:var(--amb);margin:10px 0 20px}
+.story{color:#d8dce4;max-width:36em;margin:0 0 20px}
+.story b{color:#ffd8a8}
+.go{pointer-events:auto;padding:12px 26px;min-height:48px;font:800 17px "Zen Kaku Gothic New";border-radius:6px;border:1px solid var(--amb);background:linear-gradient(#c8701e,#6a3008);color:#fff;cursor:pointer;letter-spacing:.06em}
+.go:hover,.go:focus-visible{background:linear-gradient(#e8862a,#80400e);outline:none}
+.go.alt{background:rgba(20,24,34,.85);border-color:rgba(255,255,255,.25)}
+.go.alt:hover{border-color:var(--amb)}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--dim);font-size:13.5px;margin:18px 0 0}
+.keys b{color:var(--ink);font-family:var(--num)}
+.small{color:var(--dim);font-size:13px;margin-top:10px}
+#sTitle .panel{padding-left:min(6vw,60px)}
+#sSel .panel{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+#survList{display:flex;flex-direction:column;gap:8px}
+.sv{display:flex;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;border-radius:6px;background:rgba(14,16,24,.82);border:1px solid rgba(255,255,255,.12)}
+.sv.on{border-color:var(--amb);background:rgba(60,36,10,.82)}
+.sv.lock{opacity:.5;cursor:not-allowed}
+.sv b{font:800 20px "Shippori Mincho B1",serif;display:block}
+.sv span{font:700 11px var(--num);color:var(--dim);letter-spacing:.2em}
+.sv .ic{width:40px;height:40px;border-radius:5px;display:grid;place-items:center;font:800 22px "Shippori Mincho B1",serif;flex:none}
+#survInfo{padding:16px 18px;align-self:end;margin-top:38vh}
+#survInfo .skl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#survInfo .skl div{display:flex;gap:9px;background:rgba(255,255,255,.04);border-radius:5px;padding:7px 9px}
+#survInfo .skl i{font:800 22px "Shippori Mincho B1",serif;font-style:normal;color:var(--amb);flex:none;width:28px;text-align:center}
+#survInfo .skl b{display:block;font-size:14px}
+#survInfo .skl small{color:#c8ccd4;font-size:12.5px;line-height:1.4;display:block}
+#survInfo .skl em{font:700 10px var(--num);color:var(--dim);font-style:normal;margin-left:6px}
+.diffs{display:flex;gap:8px;margin:10px 0}
+.diffs button{flex:1;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(14,16,24,.85);color:var(--ink);cursor:pointer;font:700 14px "Zen Kaku Gothic New"}
+.diffs button b{display:block;font:800 22px "Shippori Mincho B1",serif}
+.diffs button.on{border-color:currentColor}
+#diffDesc{font-size:13px;color:var(--dim);min-height:2.6em}
+/* 一時停止・結果・図鑑 */
+#sPause .panel,#sEnd .panel,#sBook .panel,#sOpt .panel{max-width:860px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px 10px}
+.stats b{display:block;font:700 22px var(--num);color:#ffd8a8}
+.stats span{font-size:12px;color:var(--dim)}
+.ilist{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 14px}
+.ilist .it{position:relative;width:46px;height:46px;cursor:help}
+.ilist canvas{width:46px;height:46px}
+.ilist b{position:absolute;right:0;bottom:-3px;font:700 12px var(--num);text-shadow:0 1px 2px #000}
+.ilist .it.unk canvas{filter:brightness(.15) grayscale(1)}
+#tip{position:fixed;z-index:20;max-width:300px;padding:8px 11px;pointer-events:none;font-size:13px;display:none}
+#tip b{display:block;font:800 16px "Shippori Mincho B1",serif}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{padding:6px 14px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(14,16,24,.85);color:var(--ink);cursor:pointer;font:700 14px "Zen Kaku Gothic New"}
+.tabs button.on{border-color:var(--amb);color:var(--amb)}
+.elist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.elist div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px 10px;font-size:13px;color:#c8ccd4}
+.elist b{display:block;font:800 17px "Shippori Mincho B1",serif;color:var(--ink)}
+.opt{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;margin:10px 0}
+.opt input[type=range]{width:100%}
+.opt span{font:700 14px var(--num);text-align:right}
+#tab{position:fixed;inset:6% 8%;z-index:5;padding:16px 20px;overflow:auto}
+#tab h3{margin:0 0 6px;font:800 22px "Shippori Mincho B1",serif}
+#tab .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+#tab .grid div{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#d0d4dc;background:rgba(255,255,255,.03);border-radius:5px;padding:4px 6px}
+#tab .grid canvas{width:36px;height:36px;flex:none}
+#tab .grid b{color:#fff;font-size:14px}
+#clickgo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;padding:14px 22px;font:700 16px "Zen Kaku Gothic New";cursor:pointer}
+/* タッチ */
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none}
+body.touch #skills{display:none}body.touch #items{right:auto;max-width:60vw}body.touch .keys{display:none}
+#touch .tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,24,34,.55);border:1px solid rgba(255,255,255,.3);color:#fff;display:grid;place-items:center;font:800 20px "Shippori Mincho B1",serif}
+#stick{position:absolute;left:30px;bottom:30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);pointer-events:auto}
+#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.25)}
+@media (max-width:760px){#tr{width:180px}#items{right:200px}#skills .sk{width:48px;height:48px}#bl{width:44vw}#sSel .panel{grid-template-columns:1fr}#survInfo{margin-top:0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="lowhp"></div><div id="scope"></div>
+<div id="marks"></div>
+<div id="dmg"></div>
+<div id="hud" class="hide">
+  <div id="xh"><i class="c"></i><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i></div>
+  <div id="hit"></div>
+  <div id="tl"><div id="gold" class="box">$0<small></small></div></div>
+  <div id="items"></div>
+  <div id="tr">
+    <div id="clock" class="box"><b>00:00</b><span id="lvTxt"></span></div>
+    <div id="diffbar"><div id="diffstrip"></div><div id="diffnow"></div></div>
+    <div id="stagename"></div>
+    <div id="obj" class="box"></div>
+  </div>
+  <div id="boss"></div>
+  <div id="bl">
+    <div id="buffs"></div>
+    <div id="lv"><span>Lv <b id="lvN">1</b></span><div id="xpb"><i></i></div><span id="survN"></span></div>
+    <div id="hpb"><i class="lag"></i><i class="hp"></i><i class="sh"></i><i class="ba"></i><span></span></div>
+  </div>
+  <div id="skills"></div>
+  <div id="prompt"></div>
+  <div id="pick" class="box"><canvas width="104" height="104"></canvas><div><b></b><span></span></div></div>
+  <div id="toast"></div>
+</div>
+<div id="announce"><h2></h2><p></p></div>
+<div id="tab" class="box hide"></div>
+<div id="touch" class="hide"></div>
+<div id="fade"></div>
+<div id="tip" class="box"></div>
+<button id="clickgo" class="go hide">クリックで操作に戻る</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>墜星</h1>
+  <div class="sub">TSUISEI ・ THE FALLEN STAR</div>
+  <p class="story">調査船は墜ちた。生き残ったのは、あなた一人。<br>この星では<b>時間が経つほど敵が強く、多くなる</b>。倒して得た金で箱を開け、<b>重ねるほど化ける品目</b>を集めろ。<b>転送門</b>を起動し、現れる主を倒して次の地へ。</p>
+  <div class="row"><button class="go" id="bStart">出撃</button><button class="go alt" id="bBook">記録書</button><button class="go alt" id="bOpt">設定</button></div>
+  <div class="keys"><span><b>WASD</b> 移動</span><span><b>Space</b> 跳躍</span><span><b>左</b> 主攻撃</span><span><b>右</b> 副攻撃</span><span><b>Shift</b> 移動技</span><span><b>R</b> 必殺</span><span><b>Q</b> 装置</span><span><b>E</b> 調べる</span><span><b>Ctrl</b> 疾走</span><span><b>Tab</b> 品目一覧</span><span><b>Esc</b> 一時停止</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sSel"><div class="panel">
+  <div><h2>隊員を選ぶ</h2><div id="survList"></div>
+    <div class="small">難度</div><div class="diffs" id="diffs"></div><div id="diffDesc"></div>
+    <div class="row" style="margin-top:10px"><button class="go" id="bGo">降下</button><button class="go alt" id="bSelBack">戻る</button></div></div>
+  <div id="survInfo" class="box"></div>
+</div></div>
+
+<div class="scr dim" id="sPause"><div class="panel">
+  <h2>一時停止</h2>
+  <div id="pauseInfo"></div>
+  <div class="row" style="margin-top:14px"><button class="go" id="bResume">続ける</button><button class="go alt" id="bPOpt">設定</button><button class="go alt" id="bQuit">旅をやめる</button></div>
+</div></div>
+
+<div class="scr dim" id="sOpt"><div class="panel">
+  <h2>設定</h2>
+  <div class="opt"><label>視点の速さ</label><input type="range" id="oSens" min="0.2" max="3" step="0.05"><span id="vSens"></span></div>
+  <div class="opt"><label>視野角</label><input type="range" id="oFov" min="55" max="100" step="1"><span id="vFov"></span></div>
+  <div class="opt"><label>音量</label><input type="range" id="oVol" min="0" max="1" step="0.05"><span id="vVol"></span></div>
+  <div class="opt"><label>音楽</label><input type="range" id="oMus" min="0" max="1" step="0.05"><span id="vMus"></span></div>
+  <div class="opt"><label>画質</label><input type="range" id="oQ" min="0" max="2" step="1"><span id="vQ"></span></div>
+  <div class="opt"><label>自動で疾走</label><input type="checkbox" id="oAuto"><span></span></div>
+  <div class="opt"><label>上下反転</label><input type="checkbox" id="oInv"><span></span></div>
+  <div class="row" style="margin-top:14px"><button class="go" id="bOptBack">戻る</button></div>
+</div></div>
+
+<div class="scr dim" id="sBook"><div class="panel">
+  <h2>記録書</h2>
+  <div class="tabs" id="bookTabs"><button data-t="items" class="on">品目</button><button data-t="foes">生き物</button><button data-t="rec">記録</button></div>
+  <div id="bookBody"></div>
+  <div class="row" style="margin-top:14px"><button class="go" id="bBookBack">戻る</button></div>
+</div></div>
+
+<div class="scr dim" id="sEnd"><div class="panel">
+  <h2 id="endT">力尽きた</h2><p class="story" id="endS"></p>
+  <div class="stats" id="endStats"></div>
+  <div class="small">集めた品目</div>
+  <div class="ilist" id="endItems"></div>
+  <div class="row"><button class="go" id="bAgain">もう一度</button><button class="go alt" id="bToTitle">表題へ</button></div>
+</div></div>
+
+<script>

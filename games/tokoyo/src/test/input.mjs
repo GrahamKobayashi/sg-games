@@ -1,0 +1,11 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+const p=await b.newPage({viewport:{width:430,height:900},hasTouch:true,isMobile:true});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+process.cwd()+'/../../index.html');await p.waitForTimeout(800);
+await p.evaluate(()=>localStorage.setItem('tokoyo_v1','{"seen":1}'));await p.tap('#new');await p.waitForTimeout(1000);
+const cdp=await p.context().newCDPSession(p);const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+const x0=await p.evaluate(()=>__tk.P.x);await T('touchStart',[{x:100,y:500,id:1}]);for(let i=1;i<6;i++){await T('touchMove',[{x:100+i*10,y:500,id:1}]);await p.waitForTimeout(30)}await p.waitForTimeout(400);await T('touchEnd',[]);const x1=await p.evaluate(()=>__tk.P.x);
+const s=Math.max(.8,Math.min(1.25,430/420)),b0=900-20-50*s;
+await T('touchStart',[{x:430-16-56*s,y:b0-6*s,id:2}]);await T('touchEnd',[]);await p.waitForTimeout(100);const st=await p.evaluate(()=>__tk.P.st);
+await T('touchStart',[{x:430-16-26*s,y:b0-126*s,id:3}]);await T('touchEnd',[]);await p.waitForTimeout(200);const cr=await p.evaluate(()=>document.getElementById('craft').className);
+console.log('move',x0|0,x1|0,'stamina after swing',st|0,'craft',cr,errs);await b.close();

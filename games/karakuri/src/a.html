@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>絡繰 KARAKURI</title>
+<meta name="claude:search" content="上から見た野原に、採掘機・炉・組立機を置き、ベルトでつないで工場を組み上げるゲーム。鉱石を焼いて板に、板を歯車や基板に、最後は絡繰人形に。本陣へ納めるたびに新しい作り方が解ける。ベルトは指でなぞって引ける。スマホ対応、自動保存。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 野原に工房を一から組む。鉱石が流れ、歯車が回り、人形が生まれる。
+   IDEA: 置いて、なぞって、つなぐだけ。流れが詰まる所を見つけて直す楽しさ。
+   PICTURE: 若草の野、木と瓦の機械小屋、帯の上を転がる色の粒。全てコード生成。
+   COLOUR and TYPE: 若草 #5a7a3a、土 #3a3024、檜 #c89a60、瓦 #4a5060、朱 #e05a3a。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#fbf4e4;--dim:#d4c8a8;--hi:#e05a3a;--wood:#c89a60;--bg:#1e2414}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:15px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;display:none;z-index:3}.ui.on{display:block}
+#top{top:max(8px,env(safe-area-inset-top));left:8px;right:60px;pointer-events:none}
+#goal{display:inline-block;background:rgba(26,22,14,.82);border:1px solid rgba(200,154,96,.5);border-radius:10px;padding:6px 12px;max-width:100%}
+#goal b{font:800 16px "Shippori Mincho B1",serif;color:#ffe0a8}
+#gbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin:4px 0 2px;overflow:hidden}#gbar i{display:block;height:100%;background:linear-gradient(90deg,#e05a3a,#ffc060)}
+#hint{font-size:13px;color:#f0e4c8;margin-top:2px}
+#stock{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+#stock span{background:rgba(26,22,14,.72);border-radius:7px;padding:1px 7px 1px 4px;font:700 12.5px "Zen Kaku Gothic New";display:flex;align-items:center;gap:4px}
+#stock span i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#bar{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(20,16,10,.92) 30%);display:none;gap:5px;justify-content:center;flex-wrap:nowrap}
+#bar.on{display:flex}
+.tb{pointer-events:auto;flex:0 1 66px;min-width:48px;height:62px;border-radius:12px;border:1px solid rgba(200,154,96,.45);background:linear-gradient(#3e3424,#211a10);color:var(--ink);font:700 11px "Zen Kaku Gothic New";cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px}
+.tb b{font:800 21px/1.1 "Shippori Mincho B1",serif}
+.tb.sel{border-color:#ffc060;background:linear-gradient(#8a4a24,#4a2410);box-shadow:0 0 0 2px rgba(255,192,96,.4)}
+.tb:disabled{opacity:.35}
+.tb.lock{opacity:.3}
+#recs{left:0;right:0;bottom:calc(80px + env(safe-area-inset-bottom));display:none;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 8px}
+#recs.on{display:flex}
+.rc{pointer-events:auto;border-radius:10px;border:1px solid rgba(200,154,96,.45);background:rgba(40,32,20,.92);color:var(--ink);font:700 13px "Zen Kaku Gothic New";padding:6px 10px;cursor:pointer}
+.rc.sel{border-color:#ffc060;background:#7a3a1a}
+.rc small{display:block;font-size:11px;color:var(--dim);font-weight:500}
+#info{left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));width:min(420px,94vw);background:rgba(26,22,14,.94);border:1px solid rgba(200,154,96,.55);border-radius:14px;padding:10px 12px}
+#info h3{margin:0 0 4px;font:800 18px "Shippori Mincho B1",serif;color:#ffe0a8}
+#info p{margin:0 0 6px;font-size:13px;color:#e8dcc0}
+#info .row{justify-content:flex-start}
+#info .rc{font-size:12.5px}
+#mute,#spd{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(200,154,96,.5);background:rgba(26,22,14,.7);color:var(--ink);font:700 14px "Shippori Mincho B1",serif;cursor:pointer}
+#spd{top:calc(max(10px,env(safe-area-inset-top)) + 50px);display:none;font-size:13px}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(70,80,40,.86),rgba(18,16,10,.95));z-index:5}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.1em;color:#fff6e4;text-shadow:0 0 30px rgba(255,192,96,.45),0 5px 0 #6a3a1a}
+h2{font:800 clamp(28px,6vw,44px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:#ffc060;margin:12px 0 18px}
+.story{color:#f0e6cc;margin:0 auto 16px;max-width:31em;text-wrap:balance}.story b{color:#ffd8a0}
+.go{pointer-events:auto;padding:12px 26px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid #ffc060;background:linear-gradient(#c8603a,#6a2a14);color:var(--ink);cursor:pointer}
+.go:hover,.go:focus-visible{filter:brightness(1.15);outline:none}
+.go.alt{background:linear-gradient(#3e3424,#211a10)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.05);border:1px solid rgba(200,154,96,.25);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#f0e6cc;text-align:left}
+.how b{color:#ffd8a0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.chain{font:700 14px "Zen Kaku Gothic New";color:#f0e6cc;line-height:1.9}
+#toast{position:fixed;left:0;right:0;top:34%;text-align:center;font:800 clamp(22px,5.5vw,34px) "Shippori Mincho B1",serif;color:#fff6e4;text-shadow:0 3px 0 #6a3a1a,0 0 16px rgba(255,192,96,.5);opacity:0;transition:opacity .3s;pointer-events:none;z-index:4;padding:0 10px}
+#toast small{display:block;font:700 15px "Zen Kaku Gothic New";color:#f0e4c8;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ui" id="top"><div id="goal"><b id="gT">納品</b><div id="gbar"><i></i></div><div id="hint"></div></div><div id="stock"></div></div>
+<div class="ui" id="recs"></div>
+<div class="ui" id="info"></div>
+<div id="bar"></div>
+<div id="toast"></div>
+<button id="mute" aria-label="音の切り替え">音</button>
+<button id="spd" aria-label="速さ">×1</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>絡繰</h1>
+  <div class="sub">KARAKURI ・ 野に、工房を組む</div>
+  <p class="story">何もない野原に、工房を一から組み上げる。<b>採掘機で掘り、炉で焼き、組立機で作り、ベルトでつなぐ。</b>本陣へ納めるたびに新しい作り方が解ける。目指すは十体の絡繰人形。</p>
+  <div class="row"><button class="go" id="cont" style="display:none">続きから</button><button class="go" id="new">新しい野原</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:660px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 置く</b>下の棚から道具を選んで、地面を押すと置ける。向きは「向」で回す。<b>出口は矢印の向き</b>。何も選んでいない時は、引きずって見回し、二本指や回転で拡大縮小。</div>
+   <div><b>2. 掘って焼く</b>採掘機は鉱石（青＝鉄、橙＝銅、灰＝石）の上にだけ置ける。出口の先に炉を置けば、そのまま板になる。</div>
+   <div><b>3. ベルトでつなぐ</b>ベルトは<b>指でなぞると、なぞった向きに</b>引ける。炉の出口から真ん中の<b>本陣</b>までつなげば納品。納めた品は建てる材料にもなる。</div>
+   <div><b>4. 組み立てる</b>組立機は材料をベルトで入れると部品を作る。作る物は置く前か、押して選ぶ。</div>
+   <div class="chain">鉄鉱→<b>鉄板</b>→歯車　銅鉱→銅板→銅線　鉄板＋銅線→基板<br>歯車＋基板→機構　機構＋煉瓦＋歯車→<b>絡繰人形</b></div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">始める</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sWin"><div class="panel">
+  <h2>十体の絡繰人形</h2><p class="story" id="winS"></p>
+  <div class="row"><button class="go" id="keep">工房を続ける</button><button class="go alt" id="winTitle">タイトルへ</button></div>
+</div></div>
+
+<script>

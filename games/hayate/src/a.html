@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>疾風 HAYATE</title>
+<meta name="claude:search" content="侵略された荒野の峡谷を、低空の高速機で突き抜ける3Dの避けゲーム。左右を押して曲がり、両方押すと加速。柱や壁をかすめるほど加速が溜まり、後ろからは赤い眼の追手が迫る。日替わりの峡谷と自分の最高記録の幻影。エンドレスランナー。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 赤い空の峡谷、地を這う速さ。かすめるほど速くなる。
+   IDEA: 左右と加速の三つだけ。かすめ＝燃料、追手との距離が命。
+   PICTURE: 錆色の岩、黒い異星の尖塔、白い機体に朱の線。全てコード生成。
+   COLOUR and TYPE: 夕焼け #ff7040、異星の紫 #2a1030、追手の赤 #ff2a3a、機体の白。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#fff0e6;--dim:#e0b8a8;--hot:#ff7040;--red:#ff2a3a;--bg:#1a0c14}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(255,160,120,.45);background:rgba(26,12,20,.55);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(120,30,40,.78),rgba(20,8,14,.94));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:620px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.1em;color:#fff0e6;text-shadow:0 0 34px rgba(255,112,64,.7),0 5px 0 #6a1a20}
+h2{font:800 clamp(28px,6vw,44px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#fff0e6}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:#ffb090;margin:12px 0 18px}
+.story{color:#f4dcd0;margin:0 auto 16px;max-width:31em;text-wrap:balance}
+.go{pointer-events:auto;padding:12px 28px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid #ffb090;background:linear-gradient(#e0483a,#7a1a24);color:var(--ink);cursor:pointer}
+.go:hover,.go:focus-visible{background:linear-gradient(#ff5a44,#922030);outline:none}
+.go.alt{background:linear-gradient(#3a2030,#1a0c14)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,160,120,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#f4dcd0;text-align:left}
+.how b{color:#ffd8c0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(255,160,120,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,160,120,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffd8c0}
+.stats span{font-size:12px;color:var(--dim)}
+#nogl{display:none;color:#ffd8c0}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>疾風</h1>
+  <div class="sub">HAYATE ・ かすめるほど、速くなる</div>
+  <p class="story">空が赤く染まった日から、荒野は異星の尖塔に覆われた。低空の高速機「疾風」で峡谷を抜けろ。<b>柱や壁をかすめるほど加速が溜まる。</b>後ろからは、赤い眼の追手。</p>
+  <div class="row"><button class="go" id="daily">今日の峡谷</button><button class="go alt" id="free">ふつうの峡谷</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>← →</b> / <b>A D</b> 曲がる</span><span><b>↑ / Space</b> 加速</span><span><b>スマホ</b> 画面の左右を押す・両方で加速</span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div><div class="small" id="nogl">この端末では3D表示が使えないようです。</div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:640px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 曲がる</b>画面の左半分を押すと左へ、右半分で右へ。キーなら ← →。峡谷はうねっているので、道なりに。</div>
+   <div><b>2. かすめる</b>柱や壁のすぐ横を抜けると「かすめ」。加速のゲージが溜まり、続けるほど点が伸びる。ぶつかると盾が減って失速する。</div>
+   <div><b>3. 加速</b>左右を同時に押す（↑ / Space）と、ゲージを使って加速。追手を引き離せる。</div>
+   <div><b>4. 追手</b>上の帯が追手との距離。近づかれると、赤い光の印を地面に落として撃ってくる。印から逃げろ。追いつかれるか、盾が尽きたら終わり。</div>
+   <div><b>5. 幻影</b>同じ峡谷を走ると、前の最高記録の機体が幻影で走る。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">発進</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">捕捉された</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eD">0</b><span>距離</span></div><div><b id="eN">0</b><span>かすめ</span></div><div><b id="eC">0</b><span>最大連続</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="again">もう一度</button><button class="go alt" id="copy">結果をコピー</button><button class="go alt" id="toTitle">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

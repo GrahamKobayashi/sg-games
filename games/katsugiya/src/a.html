@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>担ぎ屋 KATSUGIYA</title>
+<meta name="claude:search" content="天秤棒の両端に割れ物を下げ、ぐらつく物理操作で夜の山道を下る横スクロールのアクション。籠は振り子のように揺れ、地面や岩に当たると品が割れて値が下がる。宿場ごとに売って終えるか、値の上がる奥へ進むかを選ぶ。日替わりの山道、自分の幽霊と転落の印。苦行系、エクストラクション。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 必死で、ちょっと笑える。割れる音に悲鳴を上げる。
+   IDEA: 天秤棒の籠は振り子。山道の段差・岩・枝が全部敵。宿場で売るか、もっと奥へ行くか。
+   PICTURE: 横から見た夜の山道。重なる山影と月、杉、石段、吊り橋、宿場の灯。全てコード生成。
+   COLOUR and TYPE: 藍の夜、杉の深緑、提灯の橙、陶器の白。しっぽり明朝 + 禅角ゴシック。
+   LAYOUT: 全画面、上に区間と道のり、左下に品の状態、中央に天秤の傾き。 */
+:root{color-scheme:dark;--ink:#f3e8d4;--dim:#b3a68f;--amber:#ffb860;--night:#070912}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow:hidden;font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+.hud.on{opacity:1}
+#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,74vw);text-align:center}
+#seg{font:800 16px "Shippori Mincho B1",serif;letter-spacing:.08em;text-shadow:0 1px 8px #000}
+#seg small{font:500 12px "Zen Kaku Gothic New",sans-serif;color:var(--dim);margin-left:8px;letter-spacing:0}
+#bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden;position:relative}
+#bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#b8601c,#ffc070)}
+#val{position:absolute;top:max(54px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);font:800 15px "Shippori Mincho B1",serif;color:#ffd9a0;text-shadow:0 1px 8px #000;white-space:nowrap}
+#items{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,auto);gap:4px 14px;background:rgba(8,8,14,.5);padding:8px 10px;border-radius:10px;font-size:12px}
+#items .bk{display:flex;gap:4px;align-items:flex-end}
+#items .it{width:22px;text-align:center;font:800 13px "Shippori Mincho B1",serif;line-height:1.1}
+#items .it i{display:block;height:3px;border-radius:2px;background:#6c6;margin-top:2px}
+#items .it.gone{opacity:.25;text-decoration:line-through}
+#items .lab{grid-column:span 2;color:var(--dim);font-size:11px;display:flex;justify-content:space-between}
+#toast{position:absolute;left:0;right:0;top:30%;text-align:center;font:800 clamp(24px,5vw,40px)/1.2 "Shippori Mincho B1",serif;color:#fff0d8;text-shadow:0 0 20px rgba(255,140,60,.6),0 2px 8px #000;opacity:0;transition:opacity .3s}
+#toast small{display:block;font:700 14px "Zen Kaku Gothic New",sans-serif;color:#e8d8bc}
+#toast.on{opacity:1}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;width:44px;height:44px;z-index:6;border-radius:50%;border:1px solid rgba(255,190,120,.35);background:rgba(10,10,18,.55);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 40%,rgba(10,12,24,.55),rgba(5,6,12,.92));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(56px,13vw,110px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.06em;color:#fff3dc;text-shadow:0 0 30px rgba(255,160,70,.5)}
+h2{font:800 clamp(30px,6.5vw,46px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#fff3dc;text-shadow:0 0 22px rgba(255,160,70,.4)}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:var(--amber);margin:10px 0 18px}
+.story{color:#e0d2b8;margin:0 auto 18px;max-width:31em;text-wrap:balance}
+.go{pointer-events:auto;padding:12px 30px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:999px;border:1px solid #ffb860;background:linear-gradient(#5a3410,#26160a);color:var(--ink);cursor:pointer;box-shadow:0 0 20px rgba(255,160,60,.25)}
+.go:hover,.go:focus-visible{background:linear-gradient(#7a4818,#3a200e);outline:none}
+.go.alt{border-color:#8fa8ff;background:linear-gradient(#202a50,#0e1226);box-shadow:none}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cargo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 16px}
+.cg{pointer-events:auto;cursor:pointer;padding:14px 10px;border-radius:14px;border:1px solid rgba(255,190,120,.3);background:linear-gradient(170deg,#2a2016,#120d0a);color:var(--ink);font:inherit;text-align:center}
+.cg:hover,.cg:focus-visible,.cg.sel{border-color:#ffc070;box-shadow:0 8px 24px rgba(255,150,60,.25);outline:none}
+.cg b{display:block;font:800 18px "Shippori Mincho B1",serif}
+.cg .k{font:800 34px/1.1 "Shippori Mincho B1",serif;color:#ffd08a}
+.cg span{display:block;font-size:12.5px;color:#d6c8ae}
+.cg em{font-style:normal;color:#ffb070;font-size:12px}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.inn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px auto 16px;max-width:440px}
+.inn div{background:rgba(255,255,255,.05);border:1px solid rgba(255,210,150,.15);border-radius:10px;padding:10px 6px}
+.inn b{display:block;font:800 26px "Shippori Mincho B1",serif;color:#ffd9a0}
+.inn span{font-size:12.5px;color:var(--dim)}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(255,210,150,.18);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+#pad{position:absolute;inset:0;display:none}
+.touch #pad{display:block}
+.thumb{position:absolute;bottom:max(90px,calc(env(safe-area-inset-bottom) + 80px));width:120px;height:120px;border-radius:50%;border:1px dashed rgba(255,210,150,.25);display:grid;place-items:center;font:700 12px "Zen Kaku Gothic New",sans-serif;color:rgba(255,230,190,.5)}
+#tl{left:14px}#tr{right:14px}
+@media(max-width:600px){.cargo{grid-template-columns:1fr}.cg{display:grid;grid-template-columns:52px minmax(0,1fr);text-align:left;align-items:center;column-gap:10px}.cg .k{grid-row:span 3;text-align:center}#items{font-size:11px}.sub{letter-spacing:.12em;font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div id="top"><div id="seg">峠の茶屋<small id="segS"></small></div><div id="bar"><b id="barB"></b></div></div>
+  <div id="val"></div>
+  <div id="items"></div>
+  <div id="toast"></div>
+  <div id="pad"><div class="thumb" id="tl">歩く ←→</div><div class="thumb" id="tr">傾き ↑↓</div></div>
+</div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>担ぎ屋</h1>
+  <div class="sub">KATSUGIYA ・ 割れ物を担いで夜の山道を下る</div>
+  <p class="story">天秤棒の両端に、割れ物の籠。籠は振り子のように揺れ、段差で跳ね、岩に当たれば中身が割れる。宿場に着くたび、<b>売って終える</b>か、値の上がる<b>もっと奥へ</b>進むか。麓の城下まで無傷で運べば、大儲け。</p>
+  <div class="row"><button class="go" id="daily">今日の山道</button><button class="go alt" id="free">知らない山道</button></div>
+  <div class="keys"><span><b>← →</b> 歩く（逆を押すと踏ん張る）</span><span><b>↑ ↓</b> 天秤を傾ける</span><span><b>Shift</b> そろり歩き</span><span><b>M</b> 音</span></div>
+  <div class="keys"><span>スマホ：左の親指で歩く、右の親指を上下で傾ける</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sCargo"><div class="panel" style="max-width:720px">
+  <h2>何を担ぐ</h2>
+  <p class="story" style="margin-bottom:6px">割れやすいほど高く売れる。重い籠は揺れも重い。</p>
+  <div class="cargo" id="cargo"></div>
+</div></div>
+
+<div class="scr" id="sInn"><div class="panel">
+  <h2 id="innT">一の宿</h2>
+  <p class="story" id="innS"></p>
+  <div class="inn"><div><b id="innNow">0</b><span>ここで売れば</span></div><div><b id="innNext">0</b><span id="innNextL">次の宿なら（無傷のまま）</span></div></div>
+  <div class="row"><button class="go" id="sell">ここで売って終える</button><button class="go alt" id="onward">先へ進む</button></div>
+  <div class="small" id="innW"></div>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">売り切った</h2>
+  <p class="story" id="endS"></p>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="copy">結果をコピー</button><button class="go alt" id="again">もう一度</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

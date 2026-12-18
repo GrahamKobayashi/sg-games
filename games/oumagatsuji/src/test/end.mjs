@@ -1,0 +1,11 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const W=+process.env.W||430,H=+process.env.H||900;
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});
+const p=await b.newPage({viewport:{width:W,height:H}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+process.cwd()+'/../../index.html');await p.waitForTimeout(800);
+await p.click('#daily');
+await p.evaluate(async()=>{const g=__om;g.FAST=true;let n=0;while(g.state!=='end'&&n++<60){if(g.state==='walk'){g.cam.z=20;const right=Math.random()<.85;g.decide(right?!!g.curId:!g.curId)}await new Promise(r=>setTimeout(r,20))}});
+await p.waitForTimeout(600);await p.screenshot({path:`/tmp/om_end_${W}.png`,fullPage:true});
+await p.click('#toTitle');await p.click('#bookBtn');await p.waitForTimeout(300);await p.screenshot({path:`/tmp/om_book_${W}.png`});
+console.log('errors',errs);await b.close();

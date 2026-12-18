@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>鉄騎 TEKKI</title>
+<meta name="claude:search" content="荒野を横から見て走る、ワンタッチの戦闘レース。押すと跳び、押し続けると空中で宙返り。車の鼻先に向いた敵を機銃が勝手に撃つので、宙返りの角度で狙いをつける。宙返りと撃破で燃料と加速が増える。関門ごとの整備場で改良し、日替わりの荒野を走り切る。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夕焼けの荒野を、鉄の車で突っ切る。押せば跳ぶ、押し続ければ回る。
+   IDEA: 一つの指で跳躍・宙返り・照準を兼ねる。宙返りが燃料と加速になる。
+   PICTURE: 茜色の空、赤い台地、錆びた鉄の車に「鉄」の幟。全てコード生成。
+   COLOUR and TYPE: 茜 #e8603a、砂 #c89058、錆 #7a3a1c、鉄 #3a4038、空の紫 #3a2440。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#fff2e2;--dim:#e0c0a0;--ak:#e8603a;--sand:#f0c080;--bg:#1e1218}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+.hud.on{opacity:1}
+#top{position:absolute;top:max(8px,env(safe-area-inset-top));left:10px;right:60px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+#leg{font:800 16px "Shippori Mincho B1",serif;color:var(--sand);white-space:nowrap;text-shadow:0 2px 4px #000}
+#prog{height:8px;border-radius:4px;background:rgba(0,0,0,.4);position:relative;overflow:visible}
+#prog b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#e8603a,#f0c080)}
+#prog i{position:absolute;top:-4px;width:3px;height:16px;background:#fff2e2;border-radius:2px}
+#tm{font:800 16px "Shippori Mincho B1",serif;white-space:nowrap;text-shadow:0 2px 4px #000}
+#bars{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 30px);left:10px;display:grid;grid-template-columns:auto 130px;gap:4px 8px;align-items:center;font:700 12px "Zen Kaku Gothic New";color:var(--dim);text-shadow:0 1px 3px #000}
+.bar{height:9px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}.bar b{display:block;height:100%;transition:width .15s}
+#fu b{background:linear-gradient(90deg,#f0a030,#ffe080)}#ar b{background:linear-gradient(90deg,#9ab070,#d8e8a0)}
+#scr{grid-column:1/-1;font:800 14px "Shippori Mincho B1";color:var(--sand)}
+#pop{position:absolute;left:0;right:0;top:24%;text-align:center;font:800 clamp(24px,6vw,40px) "Shippori Mincho B1",serif;color:#fff4d0;text-shadow:0 3px 0 #7a3a1c,0 0 18px rgba(232,96,58,.6);opacity:0;transition:opacity .25s}
+#pop small{display:block;font:700 15px "Zen Kaku Gothic New";color:var(--dim)}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(240,192,128,.45);background:rgba(30,18,24,.55);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(110,40,30,.82),rgba(22,12,16,.95));z-index:4}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.1em;color:#fff2e2;text-shadow:0 0 30px rgba(232,96,58,.6),0 5px 0 #7a3a1c}
+h2{font:800 clamp(28px,6vw,44px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px;color:#fff2e2}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:var(--sand);margin:12px 0 18px}
+.story{color:#f0dcc8;margin:0 auto 16px;max-width:31em;text-wrap:balance}
+.go{pointer-events:auto;padding:12px 28px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid var(--sand);background:linear-gradient(#d0502c,#7a2a14);color:var(--ink);cursor:pointer}
+.go:hover,.go:focus-visible{background:linear-gradient(#e8603a,#8a341c);outline:none}
+.go.alt{background:linear-gradient(#3a2428,#1e1216)}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}
+.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(240,192,128,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#f0dcc8;text-align:left}
+.how b{color:#ffe2b0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.it{pointer-events:auto;cursor:pointer;padding:10px;border-radius:12px;border:1px solid rgba(240,192,128,.4);background:linear-gradient(170deg,#4a2a24,#1e1216);color:var(--ink);font:inherit;text-align:center}
+.it:hover,.it:focus-visible{border-color:#ffd090;outline:none;transform:translateY(-2px)}
+.it:disabled{opacity:.42;cursor:default;transform:none}
+.it .k{font:800 28px/1.1 "Shippori Mincho B1",serif;color:#ffe2b0}
+.it b{display:block;font:800 16px "Shippori Mincho B1",serif}.it b i{font:12px "Zen Kaku Gothic New";color:var(--dim);font-style:normal}
+.it span{display:block;font-size:12.5px;color:#e8d0b8;min-height:2.6em}
+.it em{display:block;font:800 15px "Shippori Mincho B1",serif;color:var(--sand);font-style:normal;margin-top:4px}
+#cash{font:800 22px "Shippori Mincho B1",serif;color:var(--sand)}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(240,192,128,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(240,192,128,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffe2b0}
+.stats span{font-size:12px;color:var(--dim)}
+@media(max-width:600px){.shop{grid-template-columns:1fr}.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;text-align:left;align-items:center;column-gap:10px}.it .k{grid-row:1/3}.it span{grid-column:2;min-height:0}.it em{grid-column:3;grid-row:1/3;margin:0}#bars{grid-template-columns:auto 100px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div id="top"><div id="leg">第一区</div><div id="prog"><b></b></div><div id="tm">0.0秒</div></div>
+  <div id="bars"><span>燃料</span><div class="bar" id="fu"><b></b></div><span>装甲</span><div class="bar" id="ar"><b></b></div><div id="scr">屑鉄 0　撃破 0</div></div>
+  <div id="pop"></div>
+</div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>鉄騎</h1>
+  <div class="sub">TEKKI ・ 荒野を、跳んで、回って、撃ち抜け</div>
+  <p class="story">略奪者の荒野を、鉄の車で走り抜ける。<b>押せば跳び、押し続ければ宙返り。</b>機銃は鼻先に向いた敵を勝手に撃つ。宙返りと撃破が燃料と加速になる。燃料が尽きる前に、四つの関門を越えろ。</p>
+  <div class="row"><button class="go" id="daily">今日の荒野</button><button class="go alt" id="free">ふつうの荒野</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>押す</b> 跳ぶ</span><span><b>押し続ける</b> 宙返り</span><span><b>Space / クリック / タップ</b></span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:660px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 指ひとつ</b>車は勝手に走る。地面で押すと跳ぶ。空中で押し続けると後ろへ回り、離すと止まる。</div>
+   <div><b>2. 着地</b>車輪を地面に向けて降りれば着地。斜面に揃えてぴたりと降りると「見事な着地」で加速。逆さまに落ちると横転して装甲が減る。</div>
+   <div><b>3. 宙返りで稼ぐ</b>空中で一回転するごとに、着地した時に燃料と加速が入る。二回転、三回転と欲張るほど大きいが、着地を外せば横転。</div>
+   <div><b>4. 撃つ</b>機銃は鼻先の向いた方の敵を勝手に撃つ。空の無人機は、跳んで鼻先を上げて狙う。倒すと燃料と屑鉄。</div>
+   <div><b>5. 関門</b>関門の整備場で燃料は満タン。屑鉄で改良できる。燃料か装甲が尽きたら終わり。崖の裂け目に落ちると装甲が減る。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">走る</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sShop"><div class="panel" style="max-width:760px">
+  <h2 id="shT">第一関門 整備場</h2>
+  <p class="story" id="shS"></p>
+  <div id="cash">屑鉄 0</div>
+  <div class="shop" id="shop"></div>
+  <button class="go" id="next">次の区へ</button>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">燃料切れ</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eD">0</b><span>走った距離</span></div><div><b id="eF">0</b><span>宙返り</span></div><div><b id="eK">0</b><span>撃破</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="again">もう一度</button><button class="go alt" id="copy">結果をコピー</button><button class="go alt" id="toTitle">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>

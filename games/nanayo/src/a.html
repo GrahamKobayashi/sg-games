@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>七夜 NANAYO</title>
+<meta name="claude:search" content="屍の出る田舎町で七日を生き延びる見下ろしのサバイバル。昼は家々の棚を漁り、木を切り石を割って材料を集め、壁や杭で砦を築く。夜は屍が速く多くなり、七日目の夜には群れが押し寄せる。銃は近い屍を勝手に撃つ。スマホ対応。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 屍の町で七日を数える。昼は漁り、夜は籠もる。
+   IDEA: 時計が全て。昼のうちに何を集め、どこに壁を建てるか。七日目に答え合わせ。
+   PICTURE: 上から見た夏草の町、板塀と瓦礫。夜は懐中電灯の光の輪だけ。全てコード生成。
+   COLOUR and TYPE: 夏草 #3e5a2e、土 #5a4a32、板 #8a6a42、血 #8a1a1a、灯 #ffe0a0。しっぽり明朝 + 禅角ゴシック。 */
+:root{color-scheme:dark;--ink:#f4f0e4;--dim:#c4bca4;--hi:#d84a3a;--lamp:#ffe0a0;--bg:#10120c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#msg{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 clamp(26px,7vw,46px) "Shippori Mincho B1",serif;color:#f8f0dc;text-shadow:0 3px 0 #3a1010,0 0 20px rgba(216,74,58,.5);opacity:0;transition:opacity .4s;pointer-events:none;padding:0 12px;z-index:2}
+#msg small{display:block;font:700 15px "Zen Kaku Gothic New";color:#e8dcc0;text-shadow:0 1px 3px #000}
+#mute{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;width:42px;height:42px;z-index:6;border-radius:50%;border:1px solid rgba(255,224,160,.4);background:rgba(16,18,12,.6);color:var(--ink);font:700 15px "Shippori Mincho B1",serif;cursor:pointer}
+#pal{position:fixed;left:0;right:0;display:none;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 8px;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 96px)}
+#pal.on{display:flex}
+.pc{border-radius:10px;border:1px solid rgba(255,224,160,.45);background:rgba(30,26,18,.9);color:var(--ink);font:700 13px "Zen Kaku Gothic New";padding:5px 10px;cursor:pointer;text-align:center}
+.pc.sel{border-color:#ffe0a0;background:#6a3a1a}.pc:disabled{opacity:.4}
+.pc small{display:block;font-size:11px;color:var(--dim);font-weight:500}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:22px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(60,30,24,.86),rgba(10,10,8,.96));z-index:5}
+.scr.on{display:grid}
+.panel{margin:auto;max-width:640px;text-align:center}
+h1{font:800 clamp(64px,15vw,120px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.1em;color:#f8f0dc;text-shadow:0 0 30px rgba(216,74,58,.55),0 5px 0 #3a1010}
+h2{font:800 clamp(28px,6vw,44px)/1.15 "Shippori Mincho B1",serif;margin:0 0 8px}
+.sub{font:700 14px "Shippori Mincho B1",serif;letter-spacing:.22em;color:#e86a4a;margin:12px 0 18px}
+.story{color:#ece2cc;margin:0 auto 16px;max-width:31em;text-wrap:balance}.story b{color:#ffd8a0}
+.go{pointer-events:auto;padding:12px 26px;min-height:50px;font:800 18px "Shippori Mincho B1",serif;border-radius:12px;border:1px solid #e86a4a;background:linear-gradient(#b8402a,#5a1a10);color:var(--ink);cursor:pointer}
+.go:hover,.go:focus-visible{filter:brightness(1.15);outline:none}
+.go.alt{background:linear-gradient(#2e2a22,#16140e)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;color:var(--dim);font-size:14px;margin:14px 0 4px}.keys b{color:var(--ink)}
+.small{color:var(--dim);font-size:13.5px;margin-top:10px;min-height:1.4em}
+.how>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,224,160,.2);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14.5px;color:#ece2cc;text-align:left}
+.how b{color:#ffd8a0}.how>div>b:first-child{display:block;font:800 17px "Shippori Mincho B1",serif;margin-bottom:2px}
+.share{white-space:pre;font:15px/1.55 ui-monospace,monospace;background:rgba(255,255,255,.05);border:1px solid rgba(255,224,160,.25);border-radius:10px;padding:10px 16px;display:inline-block;text-align:left;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px auto 16px;max-width:440px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid rgba(255,224,160,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font:800 22px "Shippori Mincho B1",serif;color:#ffd8a0}.stats span{font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="pal"></div>
+<button id="mute" aria-label="音の切り替え">音</button>
+
+<div class="scr on" id="sTitle"><div class="panel">
+  <h1>七夜</h1>
+  <div class="sub">NANAYO ・ 七日目の夜に、群れが来る</div>
+  <p class="story">屍のうろつく田舎町に、ひとり。<b>昼は家々を漁り、木を切り、石を割る。</b>夜は屍が速く、多くなる。<b>七日目の夜には群れが押し寄せる。</b>それまでに壁と杭で砦を築き、夜明けまで生き延びろ。</p>
+  <div class="row"><button class="go" id="daily">今日の町</button><button class="go alt" id="free">ふつうの町</button><button class="go alt" id="how">遊び方</button></div>
+  <div class="keys"><span><b>WASD</b> 歩く</span><span><b>E 長押し</b> 漁る・切る・割る</span><span><b>B</b> 建てる</span><span><b>F</b> 食べる</span><span><b>H</b> 包帯</span><span><b>M</b> 音</span></div>
+  <div class="small" id="rec"></div>
+</div></div>
+
+<div class="scr" id="sHow"><div class="panel" style="max-width:660px">
+  <h2>遊び方</h2>
+  <div class="how">
+   <div><b>1. 歩く・戦う</b>スマホは左側を引きずって歩く。<b>武器は近い屍を勝手に狙う。</b>銃は弾がある時だけ。無ければ鉈で斬る。</div>
+   <div><b>2. 漁る・集める</b>家の中の棚、木、岩のそばで<b>「採」を押し続ける</b>。棚から缶詰・弾・鉄屑・包帯・銃。木から木材、岩から石。</div>
+   <div><b>3. 建てる</b>「建」で建てる物を選び、近くの地面を押す。<b>木の壁・石の壁</b>は屍を止め、<b>杭</b>は踏んだ屍を傷つける。壊れかけの壁を押すと直せる。</div>
+   <div><b>4. 昼と夜</b>一日は二分。夜は屍が速く多くなり、壁を壊してでも来る。腹が減ったら缶詰。</div>
+   <div><b>5. 七日目の夜</b>群れが押し寄せる。家の壁を生かして砦を固め、夜明けまで生き延びれば勝ち。</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="go" id="howGo">始める</button><button class="go alt" id="howBack">戻る</button></div>
+</div></div>
+
+<div class="scr" id="sEnd"><div class="panel">
+  <h2 id="endT">倒れた</h2><p class="story" id="endS"></p>
+  <div class="stats"><div><b id="eD">0</b><span>生きた日</span></div><div><b id="eK">0</b><span>倒した屍</span></div><div><b id="eB">0</b><span>建てた物</span></div></div>
+  <div class="share" id="shareTx"></div>
+  <div class="row"><button class="go" id="again">もう一度</button><button class="go alt" id="copy">結果をコピー</button><button class="go alt" id="toTitle">タイトルへ</button></div>
+  <div class="small" id="rec2"></div>
+</div></div>
+
+<script>
