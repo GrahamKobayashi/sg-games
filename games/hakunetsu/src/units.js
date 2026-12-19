@@ -36,6 +36,7 @@ let flowT = 0;
 
 export function clearUnits() {
   Z.n = 0; Z.alive = 0; Z.free = []; Z.on.fill(0); C.on.fill(0); C.i = 0;
+  for (const st of ST) scene.remove(st.mesh); ST.length = 0; stMap.fill(0);
   H.length = 0; for (const t of T) scene.remove(t.mesh); T.length = 0; for (const n of NE) scene.remove(n.mesh); NE.length = 0; FI.length = 0;
   if (U2.heli) scene.remove(U2.heli.mesh); U2.heli = null; if (U2.bags) scene.remove(U2.bags); U2.bags = null;
   U2.ff = 0; U2.civLost = 0; U2.solLost = 0; flowT = 0; fdist.fill(-1); head.fill(-1);
@@ -164,6 +165,7 @@ export function blast(x, y, z, r, dmg, ap, src, wep) {
     if (src === 'player') ffHit++;
   }
   if (wep !== 'c30') for (const t of T) { if (t.gone || t.hp <= 0) continue; const d2 = dist2(x, z, t.x, t.z), rr = r + 2; if (d2 > rr * rr) continue; const f = 1 - Math.sqrt(d2) / rr; const dm = dmg * f * .25; hurtTruck(t, dm); if (src === 'player') ffHit++; }
+  if (wep !== 'c30') for (const st of ST) { if (st.dead || st.t === 'mine') continue; const d2 = dist2(x, z, st.x, st.z), rr = r + st.w; if (d2 > rr * rr) continue; const f = 1 - Math.sqrt(d2) / rr; hurtStruct(st, dmg * f * (src === 'player' ? .2 : .35)); }
   for (const n of NE) { if (n.dead) continue; const d2 = dist2(x, z, n.x, n.z), rr = r + 3.5; if (d2 > rr * rr) continue; const f = 1 - Math.sqrt(d2) / rr * .7; const arm = n.ar <= ap ? 1 : Math.max(.12, ap / n.ar); n.hp -= dmg * f * arm; n.flash = .15; if (n.hp <= 0) killNest(n); }
   if (src === 'player' && ffHit) { U2.ff += ffHit; G.onFF && G.onFF(); }
   return kills;
@@ -194,12 +196,13 @@ function buildFlow() {
   const seed = (x, z) => { const i = cellOf(x, z); if (i >= 0 && fdist[i] < 0) { fdist[i] = 0; queue[qt++] = i; } };
   for (const h of H) if (!h.dead && !h.hidden) seed(h.x, h.z);
   for (const t of T) if (!t.gone && t.hp > 0) seed(t.x, t.z);
+  for (const st of ST) if (!st.dead && st.t !== 'mine') seed(st.x, st.z);
   while (qh < qt) {
     const i = queue[qh++], x = i % N, z = (i / N) | 0, d = fdist[i] + 1;
-    if (x > 0) { const j = i - 1; if (fdist[j] < 0 && W.blk[j] !== 1 && W.blk[j] !== 2) { fdist[j] = d; queue[qt++] = j; } }
-    if (x < N - 1) { const j = i + 1; if (fdist[j] < 0 && W.blk[j] !== 1 && W.blk[j] !== 2) { fdist[j] = d; queue[qt++] = j; } }
-    if (z > 0) { const j = i - N; if (fdist[j] < 0 && W.blk[j] !== 1 && W.blk[j] !== 2) { fdist[j] = d; queue[qt++] = j; } }
-    if (z < N - 1) { const j = i + N; if (fdist[j] < 0 && W.blk[j] !== 1 && W.blk[j] !== 2) { fdist[j] = d; queue[qt++] = j; } }
+    if (x > 0) { const j = i - 1; if (fdist[j] < 0 && (W.blk[j] === 0 || stMap[j])) { fdist[j] = d; queue[qt++] = j; } }
+    if (x < N - 1) { const j = i + 1; if (fdist[j] < 0 && (W.blk[j] === 0 || stMap[j])) { fdist[j] = d; queue[qt++] = j; } }
+    if (z > 0) { const j = i - N; if (fdist[j] < 0 && (W.blk[j] === 0 || stMap[j])) { fdist[j] = d; queue[qt++] = j; } }
+    if (z < N - 1) { const j = i + N; if (fdist[j] < 0 && (W.blk[j] === 0 || stMap[j])) { fdist[j] = d; queue[qt++] = j; } }
   }
   for (let i = 0; i < N * N; i++) {
     const d = fdist[i]; if (d <= 0) { fdx[i] = fdz[i] = 0; continue; }
@@ -224,6 +227,7 @@ export function updateUnits(dt) {
   head.fill(-1);
   for (let i = 0; i < Z.n; i++) if (Z.on[i]) { const c = cellOf(Z.x[i], Z.z[i]); if (c >= 0) { next[i] = head[c]; head[c] = i; } else next[i] = -1; }
   const hs = H.filter(h => !h.dead && !h.hidden);
+  const hsZ = ST.length ? hs.filter(h => !(h.ride && h.ride.struct)) : hs;
   // 屍
   for (let i = 0; i < Z.n; i++) {
     if (!Z.on[i]) continue;
@@ -239,7 +243,7 @@ export function updateUnits(dt) {
     if (fd >= 0 && fd <= 4) {
       // 近い: 直接向かう
       let bd = 1e9;
-      for (const h of hs) { const d = dist2(x, z, h.x, h.z); if (d < bd) { bd = d; target = h; } }
+      for (const h of hsZ) { const d = dist2(x, z, h.x, h.z); if (d < bd) { bd = d; target = h; } }
       for (const tr of T) { if (tr.gone || tr.hp <= 0) continue; const d = dist2(x, z, tr.x, tr.z) - 6; if (d < bd) { bd = d; target = null; tgtTruck = tr; } }
       const tx = target ? target.x : tgtTruck ? tgtTruck.x : x, tz = target ? target.z : tgtTruck ? tgtTruck.z : z;
       const L = Math.sqrt(dist2(x, z, tx, tz)) || 1; dx = (tx - x) / L; dz = (tz - z) / L;
@@ -251,6 +255,18 @@ export function updateUnits(dt) {
     } else if (fd > 0) { dx = fdx[c]; dz = fdz[c]; }
     else { // 道を失った: 中心へ
       const L = Math.hypot(x, z) || 1; dx = -x / L; dz = -z / L; spd *= .5;
+    }
+    // 施設・壁に取り付く
+    if (spd > 0 && ST.length && c >= 0) {
+      const gx = c % N, gz = (c / N) | 0; let sb = null;
+      for (let oz = -2; oz <= 2 && !sb; oz++) for (let ox = -2; ox <= 2; ox++) { const nx = gx + ox, nz = gz + oz; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue; const k = stMap[nz * N + nx]; if (k) { const st = ST[k - 1]; if (!st.dead && st.block) { sb = st; break; } } }
+      if (sb) {
+        const ex = Math.max(Math.abs(x - sb.x) - sb.w, 0), ez = Math.max(Math.abs(z - sb.z) - sb.w, 0);
+        if (Math.hypot(ex, ez) < 2.3 + t.sz * .35 && (!target || dist2(x, z, target.x, target.z) > 9)) {
+          spd = 0; Z.cd[i] -= dt; dx = sb.x - x; dz = sb.z - z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+          if (Z.cd[i] <= 0) { Z.cd[i] = .8; hurtStruct(sb, t.dps * .8 * (t.boss ? 2 : 1)); }
+        }
+      }
     }
     if (t.boss && G.bossTick) G.bossTick(i, dt);
     // 叫び
@@ -284,6 +300,7 @@ export function updateUnits(dt) {
     } else if (C.pit[k] === 0) { C.pit[k] += 0; C.t[k] < .5 ? 0 : 0; C.pit[k] = Math.random() < .5 ? 1.57 : -1.57; }
   }
   updateHumans(dt, hs);
+  if (ST.length) updateStructs(dt);
   updateTrucks(dt);
   // 巣
   for (const n of NE) {
@@ -343,8 +360,9 @@ function updateHumans(dt, hs) {
       const st = SOL[h.role] || SOL.rifle;
       if (h.cd <= 0) {
         h.cd = st.cd * rnd(.85, 1.15);
-        const tg = nearestZ(h.x, h.z, st.range);
-        if (tg >= 0 && !losBlocked(h.x, 1.4, h.z, Z.x[tg], 1.2, Z.z[tg])) {
+        const tg = nearestZ(h.x, h.z, st.range + (h.rangeBonus || 0));
+        const ey = (h.ride && h.ride.rideY || 0) + 1.4;
+        if (tg >= 0 && !losBlocked(h.x, ey, h.z, Z.x[tg], 1.2, Z.z[tg])) {
           const ty = TY[Z.ty[tg]];
           h.ry = Math.atan2(Z.x[tg] - h.x, Z.z[tg] - h.z); h.shoot = .25;
           G.solShots = (G.solShots || 0) + 1;
@@ -353,7 +371,7 @@ function updateHumans(dt, hs) {
             Z.hp[tg] -= dm; if (Z.hp[tg] <= 0) killZ(tg, h.x, h.z, 2, false);
           }
           FX.muzzle(h.x + Math.sin(h.ry) * .7, 1.4, h.z + Math.cos(h.ry) * .7, 1.3);
-          G.tracers.push({ ax: h.x, ay: 1.4, az: h.z, bx: Z.x[tg], by: .9, bz: Z.z[tg], t: .05 });
+          G.tracers.push({ ax: h.x, ay: ey, az: h.z, bx: Z.x[tg], by: .9, bz: Z.z[tg], t: .05 });
           sfx('rifle', h.x, h.z, h.role === 'mg' ? .5 : .7);
         }
       }
@@ -421,9 +439,51 @@ export function renderUnits(time) {
     if (h.dead || h.hidden) continue;
     const heat = (h.kind === 'sol' ? .95 : .9) + (h.flash > 0 ? .3 : 0);
     if (h.down) { pAdd(h.x, .14, h.z, h.ry, 1, 1, 1, heat * .95, 0, 0, 0, 1.57, 0); }
-    else { const v = Math.hypot(h.vx, h.vz); const ry = v > .3 ? Math.atan2(h.vx, h.vz) : h.ry; if (v > .3) h.ry = ry; pAdd(h.x, h.ride ? 2.6 : 0, h.z, ry, 1, 1, 1, heat, h.ph, Math.min(.7, v * .25), h.kind === 'sol' ? .9 : h.civUp ? -2.2 * Math.max(0, Math.sin(time * 6)) : 0); }
+    else { const v = Math.hypot(h.vx, h.vz); const ry = v > .3 ? Math.atan2(h.vx, h.vz) : h.ry; if (v > .3) h.ry = ry; pAdd(h.x, h.ride ? (h.ride.rideY ?? 2.6) : 0, h.z, ry, 1, 1, 1, heat, h.ph, Math.min(.7, v * .25), h.kind === 'sol' ? .9 : h.civUp ? -2.2 * Math.max(0, Math.sin(time * 6)) : 0); }
     // 赤外線ストロボ(味方の兵)
-    if (h.kind === 'sol' && ((time + h.strobe) % 1.1) < .07) FX.strobe(h.x, h.ride ? 4.8 : 2.2, h.z);
+    if (h.kind === 'sol' && ((time + h.strobe) % 1.1) < .07) FX.strobe(h.x, (h.ride ? (h.ride.rideY ?? 2.6) : 0) + 2.2, h.z);
   }
   pEnd();
+}
+
+// ---- 拠点の構造物 ----
+export const ST = [];
+const stMap = new Uint16Array(N * N);
+const SDEF = {
+  hq: { hp: 5000, w: 9, block: 1 }, fac: { hp: 1600, w: 5.4, block: 1 }, wall: { hp: 900, w: 2.9, block: 1 },
+  tower: { hp: 1100, w: 2.2, block: 1, rideY: 5.6 }, mg: { hp: 900, w: 2.4, block: 1, rideY: .9 }, mine: { hp: 1, w: 1, block: 0 },
+};
+export function addStruct(t, x, z, o = {}) {
+  const d = SDEF[t]; const gb = new GB(); const hpMul = o.hpMul || 1;
+  if (t === 'hq') { gb.box(0, 0, 0, 17, 6.5, 17, 0, .32, .3, 1); gb.box(0, 6.5, 0, 6, 2.5, 6, 0, .34, .34); for (const [a, b] of [[-6, -6], [6, 6], [6, -6]]) gb.box(a, 6.5, b, 2, 1.2, 2, 0, .75, .8); gb.box(-10, 0, 4, 2.6, 2, 4, 0, .95, 1); gb.cyl(4, 9, 4, .15, 8, .4, 6); }
+  else if (t === 'fac') { const h = o.h || 4.5; gb.box(0, 0, 0, 10.5, h, 10.5, 0, .28, .27, 1); gb.box(2, h, 2, 2, 1, 2, 0, .7, .75); gb.box(-3, h, -3, 1.2, 2.2, 1.2, 0, .55, .6); }
+  else if (t === 'wall') { gb.box(0, 0, 0, 5.8, 2.5, 5.8, 0, .27, .3); for (let k = -2; k <= 2; k += 2) gb.box(k, 2.5, 0, .5, .2, 5.8, 0, .3, .3); }
+  else if (t === 'tower') { for (const a of [-1.6, 1.6]) for (const b of [-1.6, 1.6]) gb.box(a, 0, b, .35, 5.4, .35, 0, .26, .26); gb.box(0, 5.2, 0, 4, .4, 4, 0, .28, .3); for (const [a, b, sx, sz] of [[0, -1.9, 4, .25], [0, 1.9, 4, .25], [-1.9, 0, .25, 4], [1.9, 0, .25, 4]]) gb.box(a, 5.6, b, sx, 1.1, sz, 0, .29, .29); gb.box(0, 8.2, 0, 4.4, .3, 4.4, 0, .27, .3); }
+  else if (t === 'mg') { for (let i = 0; i < 8; i++) { if (i === 2) continue; const a = i / 8 * 6.283; gb.box(Math.cos(a) * 2, 0, Math.sin(a) * 2, 1.8, .9, .9, -a + 1.5708, .3, .33); } gb.box(0, .9, .6, .25, .25, 1.6, 0, .5, .5); }
+  else if (t === 'mine') { gb.cyl(0, 0, 0, .45, .14, .33, 8, .36); }
+  const mesh = new THREE.Mesh(gb.geom(), staticMat()); mesh.position.set(x, 0, z); mesh.rotation.y = o.ry || 0; scene.add(mesh);
+  const st = { t, x, z, ry: 0, hp: d.hp * hpMul, max: d.hp * hpMul, w: d.w, block: d.block, mesh, dead: false, struct: true, rideY: d.rideY, label: o.label || '', key: o.key };
+  ST.push(st); const k = ST.length;
+  if (d.block) { for (let zz = z - d.w; zz <= z + d.w; zz += CELL * .5) for (let xx = x - d.w; xx <= x + d.w; xx += CELL * .5) { const i = cellOf(xx, zz); if (i >= 0) { W.blk[i] = 1; stMap[i] = k; } } }
+  else { const i = cellOf(x, z); if (i >= 0) stMap[i] = k; }
+  if (t === 'hq' || t === 'fac') W.boxes.push([x - d.w, x + d.w, z - d.w, z + d.w, t === 'hq' ? 9 : (o.h || 4.5)]);
+  return st;
+}
+export function hurtStruct(st, dm) {
+  if (st.dead) return; st.hp -= dm; st.flash = .12;
+  if (st.hp <= 0) {
+    st.hp = 0; st.dead = true; FX.explosion(st.x, 1, st.z, st.w * .8 + 2); scorch(st.x, st.z, st.w + 3, .8); sfx('boom', st.x, st.z, .8);
+    st.mesh.material.uniforms.uMul.value = .55; st.mesh.scale.y = st.t === 'tower' ? .25 : .4;
+    for (let zz = st.z - st.w; zz <= st.z + st.w; zz += CELL * .5) for (let xx = st.x - st.w; xx <= st.x + st.w; xx += CELL * .5) { const i = cellOf(xx, zz); if (i >= 0) { W.blk[i] = 0; } }
+    if (st.t === 'hq' || st.t === 'fac') FI.push({ x: st.x, z: st.z, r: st.w, t: 30, dps: 20 });
+    G.onStructDead && G.onStructDead(st);
+  }
+}
+function updateStructs(dt) {
+  for (const st of ST) {
+    if (st.dead) { if (st.t !== 'mine' && st.t !== 'wall' && Math.random() < dt * 2) FX.smokeCol(st.x, 2, st.z, 1, .5); continue; }
+    if (st.flash > 0) { st.flash -= dt; st.mesh.material.uniforms.uAdd.value = .25; } else st.mesh.material.uniforms.uAdd.value = 0;
+    if (st.t === 'mine' && countZ(st.x, st.z, 2.2) > 0) { st.dead = true; st.hp = 0; scene.remove(st.mesh); blast(st.x, .3, st.z, 6, 420, 20, 'sol'); FX.explosion(st.x, .3, st.z, 4); scorch(st.x, st.z, 5, .8); sfx('boom', st.x, st.z, .6); }
+    if (st.t === 'hq' && Math.random() < dt * 3) FX.puff(st.x - 10, 2.6, st.z + 4, .5, .8);
+  }
 }

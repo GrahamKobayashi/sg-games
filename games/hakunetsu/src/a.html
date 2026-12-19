@@ -72,6 +72,21 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .slot.f{border-style:solid;border-color:var(--amb);color:var(--amb)}
 .tag{font:700 11px var(--num);padding:2px 6px;border:1px solid var(--line);color:var(--dim)}
 .tag.on{border-color:var(--amb);color:var(--amb)}
+/* 拠点の配置 */
+.bwrap{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.bwrap{grid-template-columns:minmax(0,1fr)}}
+.bgrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;background:#0c100d;border:1px solid var(--line);padding:4px;touch-action:manipulation}
+.bgrid button{aspect-ratio:1;background:rgba(232,239,230,.05);font:700 clamp(10px,2.4vw,15px) "Zen Kaku Gothic New",sans-serif;color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+.bgrid button:hover{background:rgba(232,239,230,.16)}
+.bgrid .hq{background:rgba(232,239,230,.75);color:#050605}
+.bgrid .fac{background:rgba(255,176,46,.28);color:var(--amb)}
+.bgrid .wall{background:rgba(232,239,230,.3)}
+.bgrid .tower,.bgrid .mg{background:rgba(232,239,230,.5);color:#050605}
+.bgrid .mine{color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tools button{padding:8px 10px;border:1px solid var(--line);font-size:13px;min-height:40px}
+.tools button.on{border-color:var(--amb);color:var(--amb);background:rgba(255,176,46,.08)}
+.tools button:disabled{opacity:.35}
 /* 作戦説明 */
 #brief,#result,#pause,#help{align-items:center;justify-content:center;padding:18px;background:rgba(2,3,2,.82);z-index:30}
 .box{width:min(560px,100%);border:1px solid rgba(232,239,230,.35);background:rgba(6,9,7,.97);padding:20px 22px;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
@@ -126,7 +141,7 @@ body.touch #hint{display:none}
 </div>
 <div id="base" class="scr solid hide">
   <div class="hdr"><div class="top"><h2>拠点</h2><div class="res"><span>物資 <b id="rSup">0</b></span><span>生存者 <b id="rSurv">0</b></span><span>★ <b id="rStar">0</b></span></div><button class="btn" id="bBack" style="min-height:36px;padding:4px 12px">題字へ</button></div>
-  <div class="tabs"><button data-t="ops" class="on">作戦</button><button data-t="fac">施設</button><button data-t="air">機体と武器</button><button data-t="opt">設定</button></div></div>
+  <div class="tabs"><button data-t="ops" class="on">作戦</button><button data-t="fac">施設</button><button data-t="def">拠点防衛</button><button data-t="air">機体と武器</button><button data-t="opt">設定</button></div></div>
   <div class="pane" id="pane"></div>
 </div>
 <div id="brief" class="scr hide"><div class="box" id="briefBox"></div></div>

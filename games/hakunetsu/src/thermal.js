@@ -14,9 +14,9 @@ const blurMat = new THREE.ShaderMaterial({
 });
 export const PP = { pal: 0, flash: 0, dim: 0, noise: 1, time: 0, gain: 1, shakeX: 0, shakeY: 0, fog: 0 };
 const finalMat = new THREE.ShaderMaterial({
-  uniforms: { tH: { value: null }, tB: { value: null }, uPal: { value: 0 }, uFlash: { value: 0 }, uDim: { value: 0 }, uNoise: { value: 1 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uGain: { value: 1 }, uFog: { value: 0 } },
+  uniforms: { tH: { value: null }, tB: { value: null }, uPal: { value: 0 }, uFlash: { value: 0 }, uDim: { value: 0 }, uNoise: { value: 1 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uGain: { value: 1 }, uFog: { value: 0 }, uDde: { value: 0 } },
   vertexShader: V,
-  fragmentShader: `uniform sampler2D tH; uniform sampler2D tB; uniform float uPal,uFlash,uDim,uNoise,uTime,uGain,uFog; uniform vec2 uRes; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tH; uniform sampler2D tB; uniform float uPal,uFlash,uDim,uNoise,uTime,uGain,uFog,uDde; uniform vec2 uRes; varying vec2 vUv;
     float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     vec3 iron(float v){ v=clamp(v,0.,1.);
       vec3 c=mix(vec3(0.,0.,.06),vec3(.25,0.,.55),smoothstep(0.,.25,v)); c=mix(c,vec3(.85,.1,.35),smoothstep(.2,.48,v)); c=mix(c,vec3(1.,.55,0.),smoothstep(.45,.72,v)); c=mix(c,vec3(1.,.95,.6),smoothstep(.7,.95,v)); return c; }
@@ -26,6 +26,10 @@ const finalMat = new THREE.ShaderMaterial({
       // わずかなにじみ
       vec2 px=1./uRes; float hb=(texture2D(tH,uv+vec2(px.x,0.)).r+texture2D(tH,uv-vec2(px.x,0.)).r+texture2D(tH,uv+vec2(0.,px.y)).r+texture2D(tH,uv-vec2(0.,px.y)).r)*.25;
       h=mix(h,hb,.35);
+      if(uDde>.5){ // 細部強調(実機の DDE): 周囲との差を持ち上げる
+        vec2 q3=px*3.; float hw=(texture2D(tH,uv+vec2(q3.x,0.)).r+texture2D(tH,uv-vec2(q3.x,0.)).r+texture2D(tH,uv+vec2(0.,q3.y)).r+texture2D(tH,uv-vec2(0.,q3.y)).r
+          +texture2D(tH,uv+q3).r+texture2D(tH,uv-q3).r+texture2D(tH,uv+vec2(q3.x,-q3.y)).r+texture2D(tH,uv+vec2(-q3.x,q3.y)).r)*.125;
+        float d=h-hw; h+=clamp(d,-.25,.25)*1.6; }
       float b=texture2D(tB,uv).r;
       float v=(h-.17)*1.85*uGain + b*.9;
       v=mix(v,.32,uFog);
@@ -60,6 +64,6 @@ export function renderThermal() {
     blurMat.uniforms.t.value = bB.texture; blurMat.uniforms.d.value.set(0, 1 / bh); pass(blurMat, bA);
   }
   const u = finalMat.uniforms;
-  u.tH.value = heatRT.texture; u.tB.value = bA.texture; u.uPal.value = PP.pal; u.uFlash.value = PP.flash; u.uDim.value = PP.dim; u.uNoise.value = PP.noise; u.uTime.value = PP.time; u.uGain.value = PP.gain; u.uFog.value = PP.fog;
+  u.tH.value = heatRT.texture; u.tB.value = bA.texture; u.uPal.value = PP.pal; u.uFlash.value = PP.flash; u.uDim.value = PP.dim; u.uNoise.value = PP.noise; u.uTime.value = PP.time; u.uGain.value = PP.gain; u.uFog.value = PP.fog; u.uDde.value = PP.dde || 0;
   pass(finalMat, null);
 }

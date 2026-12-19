@@ -70,7 +70,7 @@ export const REGIONS = [
     ]
   },
 ];
-export const MT_N = { escort: '護衛', rescue: '救出', defend: '防衛', nest: '巣の破壊', convoy: '車列護衛', boss: '主', endless: '自由作戦', daily: '今日の作戦' };
+export const MT_N = { escort: '護衛', rescue: '救出', defend: '防衛', nest: '巣の破壊', convoy: '車列護衛', boss: '主', endless: '自由作戦', daily: '今日の作戦', basedef: '拠点防衛' };
 
 // 施設 lv0..5
 export const FAC = {
@@ -90,3 +90,13 @@ export const SUP = {
   drop: { n: '補給投下', key: 'radio', lv: 1, cd: 45, d: '照準の位置へ医療箱。近くの味方を回復・倒れた者を起こす。' },
   strike: { n: '空爆', key: 'radio', lv: 3, cd: 70, d: '照準を通る線に爆弾を六発。向きは機首の方向。' },
 };
+
+// 拠点防衛: 13x13 の格子(1マス6m)。中央3x3は司令部
+export const BG = 13, BCELL = 6;
+export const BD = {
+  wall: { n: '防壁', s: '壁', cost: 30, sz: 1, d: '屍を止める土嚢の箱。囲み過ぎると群れは壁を叩き壊しに来る。', max: () => 60 },
+  tower: { n: '監視塔', s: '塔', cost: 160, sz: 1, d: '小銃兵が上から撃つ。壊されると兵も落ちる。', max: (f) => 2 + f.barracks },
+  mg: { n: '機関銃座', s: '銃', cost: 240, sz: 1, d: '機関銃手が近づく群れを薙ぐ。武器庫Lv2から。', max: (f) => f.armory >= 2 ? f.armory : 0 },
+  mine: { n: '地雷', s: '雷', cost: 50, sz: 1, d: '踏まれると爆ぜる。一回きりだが、戦いの後に埋め直す。', max: () => 12 },
+};
+export const BD_ORDER = ['wall', 'tower', 'mg', 'mine'];

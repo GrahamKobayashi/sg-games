@@ -1,12 +1,12 @@
 // 起動・入力・機体の旋回・作戦の流れ・群れの指揮・描画ループ
 import * as THREE from 'three';
 import { G, SV, save, facLv, cleared } from './state.js';
-import { REGIONS, AIR, WEP, ZT, SUP, MT_N, squadSize } from './defs.js';
+import { REGIONS, AIR, WEP, ZT, SUP, MT_N, squadSize, BD, BG, BCELL, FAC } from './defs.js';
 import { renderer, scene, camera, soft, buildMap, W as WM, S, CELL, N, cellOf, cx, cz, findPath, resizeView, updateDyn, raycast, U } from './world.js';
 import { renderThermal, resizeThermal, PP } from './thermal.js';
 import { updateFx, clearFx, lineBegin, lineEnd, line, setPointScale, setFxScale, dust, puff, point } from './fx.js';
 import * as FX from './fx.js';
-import { Z, H, T, NE, FI, U2, clearUnits, spawnZ, addHuman, addTruck, addNest, addBags, addHeli, updateUnits, renderUnits, squadCenter, countZ, nearestZ, TYI, blast } from './units.js';
+import { ST, addStruct, Z, H, T, NE, FI, U2, clearUnits, spawnZ, addHuman, addTruck, addNest, addBags, addHeli, updateUnits, renderUnits, squadCenter, countZ, nearestZ, TYI, blast, flowDist } from './units.js';
 import { makeLoadout, updateWeps, fire, updateShells, drawShells, clearShells, reload, canFire, useSupport, updateDrops, DROPS, SH, wstat } from './weapons.js';
 import { initAudio, sfx, engineStart, engineStop, AU, setVol } from './audio.js';
 import { drawHud, resizeHud, radio, clearRadio, proj } from './hud.js';
@@ -150,6 +150,7 @@ let M = null;
 function dayNo() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
 G.dayNo = dayNo;
 export function missionDef(r, m, mode) {
+  if (mode === 'basedef') { const lv = SV.bd.lv || 1, reg = REGIONS[0]; return { r: 0, m: -1, mode, reg, lv, def: { type: 'basedef', n: `拠点防衛 Lv${lv}`, d: '群れが拠点に押し寄せる。並べた防壁と塔、そして上空の火力で司令部を守れ。', waves: Math.min(10, 5 + Math.floor((lv - 1) / 2)), pool: { walk: 1, run: .3 } }, diff: 1 + (lv - 1) * .16, seed: 777 }; }
   if (mode === 'endless') { const reg = REGIONS[r]; return { r, m: -1, mode, reg, def: { type: 'defend', n: '自由作戦', d: '終わりのない夜。どこまで地上班を守れるか。', dur: 1e9, pool: reg.pool }, diff: reg.diff, seed: 99 + r * 31 }; }
   if (mode === 'daily') { const day = dayNo(), rs = mulberry(day * 7919 + 3); const rr = Math.floor(rs() * 3), mm = Math.floor(rs() * 5); const reg = REGIONS[rr]; const d = { ...reg.ms[mm] }; d.n = '今日の作戦'; return { r: rr, m: mm, mode, reg, def: d, diff: reg.diff * 1.2, seed: day, daily: day }; }
   const reg = REGIONS[r]; return { r, m, mode: 'campaign', reg, def: reg.ms[m], diff: reg.diff, seed: 1000 + r * 97 + m * 13 };
@@ -170,7 +171,7 @@ export function startMission(r, m, mode = 'campaign') {
   G.weps = makeLoadout(lo); G.wi = 0;
   G.sups = Object.keys(SUP).filter(id => facLv(SUP[id].key) >= SUP[id].lv); G.supCd = {}; for (const id of G.sups) G.supCd[id] = 8;
   G.zi = 0; G.fov = a.zoom[0]; PP.pal = SV.opt.pal || 0; PP.flash = PP.dim = 0;
-  G.orbitTarget = null; G.sqC = null; G.atk = null;
+  G.orbitTarget = null; G.sqC = null; G.atk = null; G.hq = null;
   setupPlaces();
   G.orbit.a = rnd(0, 6.28); const c0 = G.orbitTarget || G.sqC || { x: 0, z: 0 }; G.orbit.x = c0.x; G.orbit.z = c0.z; G.aim.x = c0.x; G.aim.z = c0.z;
   // 最初の屍
@@ -197,6 +198,21 @@ function setupPlaces() {
   const byDist = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
   const centerI = inter.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
   const mkSquad = (x, z, ring) => roles.forEach((r, i) => { const a = i / roles.length * 6.283; const h = addHuman('sol', r, x + Math.cos(a) * (ring || 2), z + Math.sin(a) * (ring || 2)); h.tx = h.x; h.tz = h.z; if (ring) h.inBags = true; });
+  if (type === 'basedef') {
+    const hp = 1 + .1 * facLv('barracks');
+    G.hq = addStruct('hq', 0, 0, { label: '司令部' });
+    const wc = (g, sz) => (g + sz / 2 - BG / 2) * BCELL;
+    for (const it of layout()) {
+      if (it.t === 'fac') addStruct('fac', wc(it.x, 2), wc(it.y, 2), { label: FAC[it.k].n, key: it.k, h: 3.5 + (SV.fac[it.k] || 1) * .8 });
+      else { const st = addStruct(it.t, wc(it.x, 1), wc(it.y, 1), { hpMul: hp }); if (it.t === 'tower' || it.t === 'mg') { const h = addHuman('sol', it.t === 'mg' ? 'mg' : 'rifle', st.x, st.z); h.ride = st; h.off = { x: 0, z: 0 }; if (it.t === 'tower') h.rangeBonus = 8; } }
+    }
+    // 守備隊: 司令部の周りの空き地
+    let k = 0; for (let a = 0; a < 6.283 && k < roles.length; a += .35) { const x = Math.cos(a) * 12.5, z = Math.sin(a) * 12.5; if (WM.blk[cellOf(x, z)]) continue; const h = addHuman('sol', roles[k++], x, z); h.tx = x; h.tz = z; }
+    G.ph = 'bd'; M.wave = 0; M.waveT = 10; M.wSpawned = 0; G.orbitTarget = { x: 0, z: 0 };
+    G.objText = `拠点を守れ 第0/${D.waves}波`;
+    G.sqC = { x: 0, z: 0 };
+    return;
+  }
   if (type === 'escort' || type === 'rescue') {
     const side = R() < .5 ? 'x' : 'z';
     const sorted = inter.slice().sort((a, b) => (a[side] - b[side]));
@@ -291,6 +307,7 @@ function spawnPoint(minD, maxD, edge) {
 }
 function director(dt) {
   const D = M.def, t = G.t;
+  if (D.type === 'basedef') return;
   const tm = { escort: .85, rescue: .95, defend: 1.1, nest: .55, convoy: .9, boss: .7 }[D.type] || 1;
   const endless = M.mode === 'endless';
   const rate = (1.6 + t / 60) * M.diff * tm * (endless ? 1 + t / 240 : 1);
@@ -385,6 +402,20 @@ function missionTick(dt) {
     G.objSub = M.bossSpawned ? `残り ${M.bossLeft} 体` : '熱源を探している…';
     if (M.bossSpawned >= (M.def.bosses || 1) && M.bossLeft <= 0) { G.ph = 'done'; G.later(3, () => endMission(true)); }
   }
+  if (G.ph === 'bd') {
+    const hq = G.hq; G.bossBar = { f: hq.hp / hq.max, label: '司令部' };
+    if (hq.dead) { fail('司令部が落ちた。'); return; }
+    if (M.waveT > 0) { M.waveT -= dt; G.objSub = `次の波まで ${Math.ceil(M.waveT)} 秒`; if (M.waveT <= 0) startWave(); }
+    else {
+      G.objSub = `残り ${Z.alive} 体`;
+      M.wT = (M.wT || 0) + dt;
+      if (M.wDone && (Z.alive <= Math.max(4, M.wN * .12) || M.wT > 80)) { M.wT = 0;
+        if (M.wave >= D.waves) { G.ph = 'done'; radio('管制', '最後の波を退けた。拠点は無事だ。', true); G.later(2.5, () => endMission(true)); }
+        else { M.waveT = 12; radio('地上班', `第${M.wave}波を退けた。補修急げ。`); sfx('radio'); }
+      }
+    }
+    G.objText = `拠点を守れ 第${M.wave}/${D.waves}波`;
+  }
   if (G.ph === 'convoy') {
     const alive = T.filter(t => t.hp > 0 && !t.gone).length, out = T.filter(t => t.gone && t.hp > 0).length, dead = T.filter(t => t.hp <= 0).length;
     G.objSub = `脱出 ${out} ・ 走行 ${alive} ・ 喪失 ${dead}`;
@@ -409,6 +440,27 @@ function missionTick(dt) {
     if (Math.random() < dt * 12) sfx('chop', hz.x, hz.z, .5);
   }
 }
+function layout() {
+  const L = (SV.lay || []).filter(it => it.t === 'fac' ? (SV.fac[it.k] || 0) > 0 : BD[it.t]);
+  return L;
+}
+G.layout = layout;
+function startWave() {
+  const D = M.def, w = ++M.wave, lv = M.lv; M.wDone = false; M.wT = 0;
+  const n = Math.round((34 + w * 16) * M.diff); M.wN = n;
+  const dirs = 1 + (w > 2 ? 1 : 0) + (w > 5 ? 1 : 0);
+  const pool = { walk: 1, run: .2 + w * .04, crawl: w > 1 ? .2 : 0, bloat: w > 1 ? .12 : 0, armor: w > 1 ? .12 + lv * .02 : 0, scream: w > 2 ? .04 : 0, brute: w > 2 ? .025 + lv * .006 : 0 };
+  const pk = () => { let tot = 0; for (const k in pool) tot += pool[k]; let r = R() * tot; for (const k in pool) { r -= pool[k]; if (r <= 0) return k; } return 'walk'; };
+  const pts = []; for (let d = 0; d < dirs; d++) { const a = R() * 6.283; pts.push({ x: clamp(Math.cos(a) * 200, -S / 2 + 6, S / 2 - 6), z: clamp(Math.sin(a) * 200, -S / 2 + 6, S / 2 - 6) }); }
+  const hpm = M.diff * (1 + w * .04);
+  for (let j = 0; j < n; j++) { const p = pts[j % dirs]; G.later(j * .05, () => { let q = { x: p.x + rnd(-8, 8), z: p.z + rnd(-8, 8) }; if (WM.blk[cellOf(q.x, q.z)]) q = spawnPoint(120, 999, true) || q; spawnZ(pk(), q.x, q.z, hpm); }); }
+  if (w === D.waves && lv >= 2) G.later(3, () => { const p = pts[0]; spawnZ('mother', p.x, p.z, .6 + lv * .1); radio('管制', '大物が来る。母体だ！', true); sfx('warn'); G.bossTick = bossTick; });
+  G.later(n * .05 + 1, () => { M.wDone = true; });
+  const sc = { x: 0, z: 0 }; const ang = Math.atan2(pts[0].x, -pts[0].z); const dn = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+  radio('地上班', `第${w}波、${dn[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8]}から${dirs > 1 ? `ほか${dirs - 1}方向` : ''}来る！`, true); sfx('warn');
+  G.hordeDir = { x: pts[0].x, z: pts[0].z, t: 10 };
+}
+G.onStructDead = (st) => { if (st.t === 'hq') return; radio('地上班', st.t === 'fac' ? `${st.label}がやられた！` : st.t === 'wall' ? '防壁が破られた！' : st.t === 'tower' ? '監視塔が倒れた！' : st.t === 'mg' ? '銃座が潰された！' : '', true); };
 function arriveLZ() { G.ph = 'lz'; M.lzT = 22; radio('地上班', '回収地点に着いた。ヘリを待つ。'); sfx('radio'); G.canHold = false; G.hold = false; refreshPad(); G.objText = '回収地点を守れ'; G.obj = { x: M.lz.x, z: M.lz.z, label: 'LZ' }; }
 function fail(why) { if (G.done) return; G.ph = 'out'; radio('管制', why, true); G.later(2.5, () => endMission(false, why)); G.done = true; }
 G.onDown = (h, why) => { radio('地上班', why === 'ff' ? '誤射だ！味方がやられた！' : pick(['一人倒れた！', '負傷者！援護を！', 'やられた、起こしてくれ！']), true); sfx('warn'); };
@@ -430,7 +482,13 @@ function endMission(win, why) {
   if (win) { stars = 1; if (U2.solLost === 0 && U2.civLost === 0 && (D.type !== 'convoy' || T.every(t => t.hp > 0))) stars++; if (U2.ff === 0) stars++; }
   const depot = 1 + .12 * facLv('depot');
   let sup = 0, surv = 0;
-  if (M.mode === 'campaign') {
+  if (M.mode === 'basedef') {
+    const hq = G.hq; if (win) { stars = 1; if (hq.hp >= hq.max * .5) stars++; if (U2.ff === 0) stars++; }
+    const facLost = ST.filter(st => st.t === 'fac' && st.dead).length;
+    sup = Math.round(((win ? 180 + 70 * M.lv : 40 + 15 * M.wave) + G.kills * .6 + (win ? stars * 40 : 0)) * depot * (1 - facLost * .1));
+    surv = win ? 3 : 0;
+    if (win) { SV.bd.best = Math.max(SV.bd.best || 0, M.lv); SV.bd.lv = M.lv + 1; }
+  } else if (M.mode === 'campaign') {
     sup = Math.round(((win ? 140 + 70 * M.r + 22 * M.m : 50) + G.kills * .6 + (win ? stars * 40 : 0)) * depot);
     surv = win ? (D.type === 'rescue' ? H.filter(h => h.kind === 'civ' && !h.dead).length : D.type === 'boss' ? 5 : 2) : 0;
     const prev = SV.prog[M.r][M.m] || 0; if (win) SV.prog[M.r][M.m] = Math.max(prev, stars);
@@ -536,7 +594,7 @@ function render(dt) {
 }
 // ---- 起動 ----
 initUI({ startMission, attract, missionDef });
-PP.pal = SV.opt.pal || 0; setVol(SV.opt.vol ?? .8);
+PP.pal = SV.opt.pal || 0; PP.dde = SV.opt.dde || 0; setVol(SV.opt.vol ?? .8);
 onResize(); attract(); G.state = 'title'; showTitle();
 requestAnimationFrame(frame);
-window.__hk = { G, SV, Z, H, T, NE, U2, WM, startMission, slew, save, REGIONS, AIR, WEP, fire, PP, SH };
+window.__hk = { ST, G, SV, Z, H, T, NE, U2, WM, startMission, slew, save, REGIONS, AIR, WEP, fire, PP, SH };

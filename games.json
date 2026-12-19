@@ -529,7 +529,7 @@
       "title": "白熱 HAKUNETSU",
       "title_ja": "白熱",
       "title_en": "HAKUNETSU",
-      "description": "旋回する攻撃機の熱映像で地上班を屍の群れから守る3Dシューティング（重め・約670KB）",
+      "description": "旋回する攻撃機の熱映像で地上班と拠点を屍の群れから守る3Dシューティング（重め・約690KB）",
       "controls": [
         "keyboard",
         "mouse",
@@ -541,7 +541,7 @@
       "category": "pursuit",
       "order": 26,
       "updated": "2026-12-19",
-      "size_bytes": 670837,
+      "size_bytes": 685571,
       "thumb": "games/hakunetsu/thumb.png",
       "related": [
         "yotaka"

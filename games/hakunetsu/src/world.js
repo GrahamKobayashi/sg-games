@@ -123,6 +123,7 @@ export function buildMap(theme, seed, mtype) {
     const z0 = Math.max(-S / 2 + 2, zb[b] + rw / 2 + 2.5), z1 = Math.min(zEnd - 2, zb[b + 1] - rw / 2 - 2.5);
     if (x1 - x0 < 10 || z1 - z0 < 10) continue;
     const blk = { x0, x1, z0, z1, kind: '' };
+    if (mtype === 'basedef' && x0 < 58 && x1 > -58 && z0 < 58 && z1 > -58) { if (x0 > -62 && x1 < 62 && z0 > -62 && z1 < 62) continue; W.lots.push(blk); continue; }
     const r = R();
     if (theme === 'suburb') {
       if (r < .14) { park(blk); }
@@ -244,9 +245,11 @@ export function buildMap(theme, seed, mtype) {
     const along = rnd(-S / 2 + 15, (onX ? zEnd : S / 2) - 15), off = (R() < .5 ? -1 : 1) * rnd(1.5, rw / 2 - 1.2);
     const x = onX ? rr + off : along, z = onX ? along : rr + off;
     if (W.inter.some(p => Math.abs(p.x - x) < 9 && Math.abs(p.z - z) < 9)) continue;
+    if (mtype === 'basedef' && Math.abs(x) < 62 && Math.abs(z) < 62) continue;
     car(x, z, onX ? rnd(-.3, .3) : 1.57 + rnd(-.3, .3), R() < .3);
     // 道は塞がない(車の格子だけ塞ぐ)
   }
+  if (mtype === 'basedef') { g.fillStyle = shade(.52); g.fillRect(toPx(-46), toPx(-46), 92 / S * TS, 92 / S * TS); g.fillStyle = shade(.6); for (let k = -42; k <= 42; k += 6) { g.fillRect(toPx(k), toPx(-46), 1, 92 / S * TS); g.fillRect(toPx(-46), toPx(k), 92 / S * TS, 1); } }
   // 区域外の街並み(装飾・判定なし)
   for (let i = 0; i < 260; i++) {
     const a = R() * 6.283, rr = rnd(S / 2 + 20, S / 2 + 420); const x = Math.cos(a) * rr, z = Math.sin(a) * rr;

@@ -8,6 +8,7 @@ function fresh() {
     wl: { g25: 1, c40: 1 }, air: { karasu: 1 }, cur: 'karasu', load: { karasu: ['g25', 'c40'] },
     prog: [[], [], []], // prog[r][m] = 星数
     best: { endless: 0 }, daily: { day: 0, best: 0 },
+    lay: [], bd: { lv: 1, best: 0 },
     opt: { pal: 0, vol: .8, sens: 1, q: -1, inv: 0 }, seenHelp: 0, stats: { kills: 0, ff: 0, missions: 0 },
   };
 }
