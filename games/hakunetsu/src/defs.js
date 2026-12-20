@@ -42,7 +42,7 @@ export const REGIONS = [
       { type: 'escort', n: '最初の夜', d: '地上班を回収地点まで届けろ。屍は鈍いが、数が多い。', pool: { walk: 1 }, len: 1 },
       { type: 'rescue', n: '薬局の三人', d: '薬局に立て籠もる三人を連れ出し、ヘリへ。', civ: 3, pool: { walk: 1, run: .2 } },
       { type: 'defend', n: '給水塔', d: '給水塔の陣地を150秒守れ。105mmが届いた。', dur: 150, pool: { walk: 1, run: .3, crawl: .25 } },
-      { type: 'nest', n: '温床', d: '住宅街に巣が三つ。巣を焼き払え。巣は熱い。', nests: 3, pool: { walk: 1, run: .3, bloat: .15 } },
+      { type: 'nest', n: '温床', d: '住宅街に巣が三つ。巣を焼き払え。巣は熱い。家に巣食ったものは屋根ごと撃て。', nests: 3, pool: { walk: 1, run: .3, bloat: .15 } },
       { type: 'convoy', n: '北の道', d: '燃料車三台を町の外まで。止まった車は囲まれる。', trucks: 3, pool: { walk: 1, run: .35, bloat: .15, crawl: .2 } },
       { type: 'boss', n: '母体', d: '地上班の陣地へ巨大な熱源が来る。母体を倒せ。', dur: 9999, pool: { walk: 1, run: .35, crawl: .3, bloat: .15 }, boss: 'mother' },
     ]

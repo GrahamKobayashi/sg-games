@@ -98,12 +98,19 @@ export function addTruck(x, z, path) {
   T.push(t); return t;
 }
 // ---- 巣 ----
-export function addNest(x, z, hp) {
+// bld を渡すと「巣窟の家」: 家の中に巣があり、屋根や壁から巣が溢れている。屋根への着弾も巣に効く
+export function addNest(x, z, hp, bld) {
   const gb = new GB();
+  if (bld) {
+    const hx = (bld.x1 - bld.x0) / 2, hz = (bld.z1 - bld.z0) / 2, y = bld.h;
+    // 屋根を破って盛り上がる塊と、窓・壁から垂れる塊
+    gb.blob(0, y + 2.6, 0, 2.6, .92, 0, .7); gb.blob(hx * .45, y + 1.6, -hz * .3, 1.9, .88, 0, .6); gb.blob(-hx * .45, y + 1.5, hz * .35, 1.8, .88, 0, .6);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + rnd(-.3, .3), sx = Math.cos(a), sz = Math.sin(a); const k = Math.min(hx / Math.abs(sx || 1e-3), hz / Math.abs(sz || 1e-3)); gb.blob(sx * k * 1.05, rnd(.6, y * .8), sz * k * 1.05, rnd(1, 1.5), .85, 0, 1.4); }
+  }
   gb.blob(0, 0, 0, 3.2, .95, 0, .55); gb.blob(1.8, 0, 1, 2, .9, 0, .6); gb.blob(-1.6, 0, -1.2, 2.2, .9, 0, .5);
   for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; gb.box(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5, .6, rnd(.8, 2), .6, a, .8, .8); }
   const mesh = new THREE.Mesh(gb.geom(), staticMat()); mesh.position.set(x, 0, z); scene.add(mesh);
-  const n = { x, z, hp, max: hp, cd: rnd(2, 6), mesh, dead: false, ar: 12 };
+  const n = { x, z, hp, max: hp, cd: rnd(2, 6), mesh, dead: false, ar: 12, bld: bld || null };
   NE.push(n);
   for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) { const i = cellOf(x + gx * CELL, z + gz * CELL); if (i >= 0 && gx * gx + gz * gz <= 4) W.blk[i] = 0; }
   return n;
@@ -166,9 +173,21 @@ export function blast(x, y, z, r, dmg, ap, src, wep) {
   }
   if (wep !== 'c30') for (const t of T) { if (t.gone || t.hp <= 0) continue; const d2 = dist2(x, z, t.x, t.z), rr = r + 2; if (d2 > rr * rr) continue; const f = 1 - Math.sqrt(d2) / rr; const dm = dmg * f * .25; hurtTruck(t, dm); if (src === 'player') ffHit++; }
   if (wep !== 'c30') for (const st of ST) { if (st.dead || st.t === 'mine') continue; const d2 = dist2(x, z, st.x, st.z), rr = r + st.w; if (d2 > rr * rr) continue; const f = 1 - Math.sqrt(d2) / rr; hurtStruct(st, dmg * f * (src === 'player' ? .2 : .35)); }
-  for (const n of NE) { if (n.dead) continue; const d2 = dist2(x, z, n.x, n.z), rr = r + 3.5; if (d2 > rr * rr) continue; const f = 1 - Math.sqrt(d2) / rr * .7; const arm = n.ar <= ap ? 1 : Math.max(.12, ap / n.ar); n.hp -= dmg * f * arm; n.flash = .15; if (n.hp <= 0) killNest(n); }
+  hitNests(x, z, r, dmg, ap, false);
   if (src === 'player' && ffHit) { U2.ff += ffHit; G.onFF && G.onFF(); }
   return kills;
+}
+// 巣への被害。家の巣は家の外形からの距離で測る。roof=true は屋根への着弾(家の巣にだけ効く)
+export function hitNests(x, z, r, dmg, ap, roof) {
+  for (const n of NE) {
+    if (n.dead || (roof && !n.bld)) continue;
+    let d;
+    if (n.bld) { const b = n.bld, dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1); d = Math.hypot(dx, dz); }
+    else d = Math.sqrt(dist2(x, z, n.x, n.z));
+    const rr = r + 3.5; if (d > rr) continue;
+    const f = 1 - d / rr * .7, arm = n.ar <= ap ? 1 : Math.max(.12, ap / n.ar);
+    n.hp -= dmg * f * arm; n.flash = .15; if (n.hp <= 0) killNest(n);
+  }
 }
 export function hurtHuman(h, dm, why) {
   if (h.dead || h.hidden) return;
@@ -186,7 +205,8 @@ function hurtTruck(t, dm) {
 function killNest(n) {
   n.dead = true; n.hp = 0; FX.explosion(n.x, 1, n.z, 9); FX.ring(n.x, n.z, 9); scorch(n.x, n.z, 11, 1); G.onNestDead && G.onNestDead(n); sfx('boom', n.x, n.z, 1);
   n.mesh.material.uniforms.uMul.value = .45; n.mesh.scale.y = .4;
-  FI.push({ x: n.x, z: n.z, r: 5, t: 25, dps: 30 });
+  FI.push({ x: n.x, z: n.z, r: n.bld ? 7 : 5, t: n.bld ? 40 : 25, dps: 30 });
+  if (n.bld) { FX.explosion(n.x, n.bld.h, n.z, 8); scorch(n.x, n.z, 14, 1); }
 }
 export function addFire(x, z, r, t) { FI.push({ x, z, r, t, dps: 34 }); }
 

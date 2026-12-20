@@ -44,6 +44,6 @@ window.__bot = function (skill) {
     else { G.botFire = false; return; }
     const dx = tx - G.aim.x, dz = tz - G.aim.z, L = Math.hypot(dx, dz), v = Math.min(L, slewSpd * dt);
     if (L > .01) { G.aim.x += dx / L * v; G.aim.z += dz / L * v; }
-    G.botFire = L < 3 && !G.danger && (!G.hit || G.hit.y < 2.5);
+    G.botFire = L < 3 && !G.danger && (!G.hit || G.hit.y < 2.5 || !!(tgt && tgt.nest && tgt.nest.bld));
   };
 };

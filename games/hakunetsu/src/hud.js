@@ -121,7 +121,11 @@ export function drawHud(dt) {
   // 警告
   if (G.danger) { shadowTxt('DANGER CLOSE', cxp, cyp + 76, 15, RED, 'center'); }
   if (wp.over) shadowTxt('OVERHEAT', cxp, cyp - 66, 14, RED, 'center');
-  if (G.hit && G.hit.y > 2.5) shadowTxt('MASKED', cxp, cyp + 58, 12, AMB, 'center');
+  if (G.hit && G.hit.y > 2.5) {
+    // 巣窟の家の屋根は撃ってよい(巣に効く)
+    const nb = NE.find(n => !n.dead && n.bld && G.hit.x > n.bld.x0 - 1 && G.hit.x < n.bld.x1 + 1 && G.hit.z > n.bld.z0 - 1 && G.hit.z < n.bld.z1 + 1);
+    shadowTxt(nb ? '巣窟 ・ 屋根越しに有効' : 'MASKED', cxp, cyp + 58, 12, AMB, 'center');
+  }
   if (G.hold) shadowTxt('地上班 停止中', cxp, cyp + 96, 13, AMB, 'center', '"Zen Kaku Gothic New",sans-serif');
   // 無線字幕
   let my = h - (G.touch ? (small ? 150 : 140) : 60);

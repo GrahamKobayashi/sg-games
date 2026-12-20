@@ -1,7 +1,7 @@
 // 機上の武器・砲弾の飛行・着弾・支援
 import { WEP, SUP } from './defs.js';
 import { G, SV, facLv } from './state.js';
-import { blast, Z, NE, H, hurtHuman, addFire, TYI } from './units.js';
+import { blast, hitNests, Z, NE, H, hurtHuman, addFire, TYI } from './units.js';
 import { ZT, ZKEYS } from './defs.js';
 import { scorch, raycast } from './world.js';
 import * as FX from './fx.js';
@@ -100,6 +100,7 @@ function impact(o, x, y, z) {
   if (onGround) blast(x, y, z, s.r, s.dmg, s.ap, 'player', o.id);
   else { // 屋根に当たった: 屋上の周りだけ
     G.roofHits = (G.roofHits || 0) + 1;
+    if (NE.length) hitNests(x, z, s.r, s.dmg, s.ap, true); // 巣窟の家は屋根越しに巣へ効く
   }
   switch (o.id) {
     case 'g25': FX.hit25(x, y, z); if (Math.random() < .5) scorch(x, z, 1.5, .25); sfx('hit', x, z, .6); break;
