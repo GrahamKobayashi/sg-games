@@ -258,12 +258,20 @@ function setupPlaces() {
     G.orbitTarget = { x: pos.x, z: pos.z };
     if (type === 'defend') { G.ph = 'hold'; M.left = D.dur; G.objText = D.dur > 1e8 ? '陣地を守れ' : '陣地を守れ'; }
     if (type === 'nest') {
-      G.ph = 'nest'; const lots = WM.lots.filter(l => { const c = { x: (l.x0 + l.x1) / 2, z: (l.z0 + l.z1) / 2 }; const d = byDist(c, pos); return d > 55 && d < 150 && Math.abs(c.x) < S / 2 - 15 && Math.abs(c.z) < S / 2 - 15; });
+      G.ph = 'nest';
+      // 巣は建物の当たり箱から離れた空き地に置く(区画の中心だと家の中に埋まり、砲弾が屋根で止まって壊せなかった)
+      const boxGap = (x, z) => { let m = 99; for (const b of WM.boxes) { const dx = Math.max(b[0] - x, 0, x - b[1]), dz = Math.max(b[2] - z, 0, z - b[3]); m = Math.min(m, Math.hypot(dx, dz)); } return m; };
+      const cand = [];
+      for (let z = -S / 2 + 16; z < S / 2 - 16; z += 4) for (let x = -S / 2 + 16; x < S / 2 - 16; x += 4) {
+        const d = Math.hypot(x - pos.x, z - pos.z); if (d < 55 || d > 150) continue;
+        const i = cellOf(x, z); if (i < 0 || WM.blk[i] === 2) continue;
+        const gap = boxGap(x, z); if (gap > 5) cand.push({ x, z, gap });
+      }
       const placed = [];
-      for (let k = 0; k < D.nests && lots.length; k++) {
+      for (let k = 0; k < D.nests && cand.length; k++) {
         let best = null, bs = -1;
-        for (const l of lots) { const c = { x: (l.x0 + l.x1) / 2, z: (l.z0 + l.z1) / 2 }; const s = Math.min(999, ...placed.map(p => byDist(p, c))); if (s > bs) { bs = s; best = c; } }
-        placed.push(best); addNest(best.x, best.z, 5200 * (1 + (M.diff - 1) * .5));
+        for (const c of cand) { const s = Math.min(999, ...placed.map(p => byDist(p, c))) + Math.min(c.gap, 10) * 2 + (WM.road[cellOf(c.x, c.z)] ? -6 : 0); if (s > bs) { bs = s; best = c; } }
+        placed.push(best); addNest(best.x, best.z, 4600 * (1 + (M.diff - 1) * .5));
       }
       G.objText = `巣を破壊 ${NE.length}/${NE.length}`;
     }
@@ -393,6 +401,7 @@ function missionTick(dt) {
   }
   if (G.ph === 'nest') {
     const left = NE.filter(n => !n.dead).length; G.objText = `巣を破壊 残り${left}`;
+    G.objSub = '耐久 ' + NE.map(n => n.dead ? '×' : Math.max(1, Math.ceil(n.hp / n.max * 100)) + '%').join(' / ');
     for (const n of NE) if (!n.seen) { const p = proj(n.x, 1, n.z); if (p && !p.off && Math.abs(p.nx) < .7 && Math.abs(p.ny) < .7 && G.fov < 30) { n.seen = true; radio('管制', '巣を確認。'); } }
     if (!left) { G.ph = 'done'; radio('管制', '巣は全て焼けた。撤収する。', true); G.later(3, () => endMission(true)); }
   }
