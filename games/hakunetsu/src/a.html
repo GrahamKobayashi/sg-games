@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>白熱 HAKUNETSU</title>
+<meta name="claude:search" content="夜の街の上空を旋回する攻撃機の赤外線センサーから、地上班を屍の群れから守る3Dシューティング。白熱・黒熱・鉄虹の熱映像、着弾までの時間と偏差、ビルが射線を切る旋回、味方を巻き込む爆風。25mm回転砲・40mm機関砲・105mm榴弾砲・30mm精密砲・ロケット・誘導弾・焼夷弾。歩き・走り・這い・膨れ・装甲・巨躯・叫ぶ屍と巣、主「母体」。護衛・救出・防衛・巣の破壊・車列護衛の三地域十八作戦、拠点の施設と機体の強化、自由作戦と今日の作戦。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 上空の砲手と地上班の無線。短く、乾いて、ときどき切羽詰まる。
+   IDEA: 白く光るのは生きている者。冷えていくのは死んだ者。引き金の重さは「着くまでの時間」と「味方の近さ」。
+   PICTURE: 赤外線センサーの映像そのもの。旋回で回る街、ノイズ、白飛び、冷える焦げ跡。ゼロアセット・全て手続き生成。
+   COLOUR and TYPE: 墨 #050605、燐光 #e8efe6、計器 #9fb3a2、琥珀 #ffb02e、警告 #ff4b3e。Chakra Petch(計器・数字)+ 禅角ゴシック + しっぽり明朝(題字)。 */
+:root{color-scheme:dark;--ink:#e8efe6;--dim:#93a596;--amb:#ffb02e;--red:#ff4b3e;--bg:#050605;--pan:rgba(8,11,9,.86);--line:rgba(232,239,230,.22);--num:"Chakra Petch",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:14px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.hide{display:none!important}
+#view{position:fixed;inset:0;overflow:hidden;background:#000}
+#c,#h{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#h{pointer-events:none}
+.num{font-family:var(--num);letter-spacing:.04em}
+/* ---- 画面(メニュー) ---- */
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;z-index:20;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.veil{background:linear-gradient(180deg,rgba(3,4,3,.55),rgba(3,4,3,.9) 70%)}
+.solid{background:rgba(4,6,5,.94)}
+#title{align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px}
+#title h1{font:800 clamp(64px,17vw,150px)/1 "Shippori Mincho B1",serif;margin:0;letter-spacing:.06em;color:#fff;text-shadow:0 0 28px rgba(255,255,255,.55),0 0 2px #fff}
+#title .en{font:700 clamp(14px,3.4vw,22px) var(--num);letter-spacing:.6em;color:var(--dim);margin-right:-.6em}
+#title p{max-width:30em;color:var(--dim);margin:12px auto 18px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border:1px solid var(--line);background:rgba(232,239,230,.06);font-weight:700;letter-spacing:.06em;transition:background .12s,border-color .12s}
+.btn:hover,.btn:focus-visible{background:rgba(232,239,230,.14);border-color:rgba(232,239,230,.5);outline:none}
+.btn.pri{background:var(--ink);color:#050605;border-color:var(--ink)}
+.btn.pri:hover{background:#fff}
+.btn.amb{border-color:var(--amb);color:var(--amb)}
+.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+/* 拠点 */
+#base{padding:0}
+.hdr{position:sticky;top:0;z-index:3}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;background:rgba(4,6,5,.96);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top h2{margin:0 auto 0 0;font:800 22px "Shippori Mincho B1",serif;letter-spacing:.1em}
+.res{display:flex;gap:16px;font-family:var(--num);font-size:15px}
+.res b{color:var(--amb);font-weight:700}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);background:rgba(4,6,5,.96);overflow-x:auto}
+.tabs button{padding:12px 16px;color:var(--dim);font-weight:700;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--amb)}
+.pane{padding:16px;max-width:1100px;width:100%;margin:0 auto}
+.region{margin-bottom:22px}
+.region h3{margin:0 0 8px;font:700 13px var(--num);letter-spacing:.2em;color:var(--dim)}
+.region h3 b{font:800 20px "Shippori Mincho B1",serif;color:var(--ink);letter-spacing:.08em;margin-left:8px}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.mc{text-align:left;padding:10px 12px;border:1px solid var(--line);background:rgba(232,239,230,.04);min-height:84px;display:flex;flex-direction:column;gap:2px}
+.mc:hover:not(:disabled){border-color:rgba(232,239,230,.55);background:rgba(232,239,230,.1)}
+.mc .k{font:700 11px var(--num);color:var(--dim);letter-spacing:.12em}
+.mc .n{font-weight:700;font-size:15px}
+.mc .st{margin-top:auto;color:var(--amb);letter-spacing:.15em;font-size:13px}
+.mc:disabled{opacity:.3}
+.mc.boss{border-color:rgba(255,75,62,.5)}
+.extra{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.card{border:1px solid var(--line);background:rgba(232,239,230,.04);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card h4{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h4 small{font:700 12px var(--num);color:var(--amb)}
+.card .d{color:var(--dim);font-size:13px;flex:1}
+.card .b{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.pips{display:flex;gap:3px}.pips i{width:14px;height:6px;background:rgba(232,239,230,.15)}.pips i.on{background:var(--ink)}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.slot{min-width:120px;padding:8px 12px;border:1px dashed var(--line);font:700 13px var(--num)}
+.slot.f{border-style:solid;border-color:var(--amb);color:var(--amb)}
+.tag{font:700 11px var(--num);padding:2px 6px;border:1px solid var(--line);color:var(--dim)}
+.tag.on{border-color:var(--amb);color:var(--amb)}
+/* 拠点の配置 */
+.bwrap{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.bwrap{grid-template-columns:minmax(0,1fr)}}
+.bgrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;background:#0c100d;border:1px solid var(--line);padding:4px;touch-action:manipulation}
+.bgrid button{aspect-ratio:1;background:rgba(232,239,230,.05);font:700 clamp(10px,2.4vw,15px) "Zen Kaku Gothic New",sans-serif;color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+.bgrid button:hover{background:rgba(232,239,230,.16)}
+.bgrid .hq{background:rgba(232,239,230,.75);color:#050605}
+.bgrid .fac{background:rgba(255,176,46,.28);color:var(--amb)}
+.bgrid .wall{background:rgba(232,239,230,.3)}
+.bgrid .tower,.bgrid .mg{background:rgba(232,239,230,.5);color:#050605}
+.bgrid .mine{color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tools button{padding:8px 10px;border:1px solid var(--line);font-size:13px;min-height:40px}
+.tools button.on{border-color:var(--amb);color:var(--amb);background:rgba(255,176,46,.08)}
+.tools button:disabled{opacity:.35}
+/* 作戦説明 */
+#brief,#result,#pause,#help{align-items:center;justify-content:center;padding:18px;background:rgba(2,3,2,.82);z-index:30}
+.box{width:min(560px,100%);border:1px solid rgba(232,239,230,.35);background:rgba(6,9,7,.97);padding:20px 22px;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+.box h2{margin:0;font:800 28px "Shippori Mincho B1",serif;letter-spacing:.08em}
+.box .k{font:700 12px var(--num);letter-spacing:.2em;color:var(--dim)}
+.box p{margin:0;color:#c9d5cb}
+.threat{display:flex;gap:6px;flex-wrap:wrap}
+.stars{font-size:30px;letter-spacing:.25em;color:var(--amb)}
+.stars .off{color:rgba(232,239,230,.18)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:14px}
+.kv span:nth-child(even){font-family:var(--num);text-align:right}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{padding:8px 12px;font-size:13px;color:var(--dim)}
+.seg button.on{background:var(--ink);color:#050605}
+input[type=range]{width:160px;accent-color:#e8efe6}
+/* 操作ボタン(スマホ) */
+#pad{position:fixed;inset:0;pointer-events:none;z-index:10}
+#pad button{pointer-events:auto;position:absolute;border:1px solid rgba(232,239,230,.45);background:rgba(5,7,6,.35);color:var(--ink);font:700 12px var(--num);border-radius:50%;display:flex;align-items:center;justify-content:center;touch-action:none}
+#pad button.on{background:rgba(232,239,230,.85);color:#050605}
+#bFire{width:92px;height:92px;right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));font-size:15px!important}
+#bZoom{width:54px;height:54px;right:calc(124px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom))}
+#wBtns{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#wBtns button,#sBtns button{position:static!important;width:56px;height:56px;border-radius:8px!important}
+#sBtns{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:none}
+#bPause{width:42px;height:42px;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+#bHold{width:56px;height:56px;left:calc(14px + env(safe-area-inset-left));bottom:calc(92px + env(safe-area-inset-bottom));border-radius:8px!important}
+body:not(.touch) #pad .tch{display:none}
+#hint{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);font:700 12px var(--num);color:var(--dim);letter-spacing:.08em;z-index:11;pointer-events:none;text-align:center;width:90%}
+body.touch #hint{display:none}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:40;padding:10px 18px;background:rgba(6,9,7,.92);border:1px solid var(--line);font-weight:700;pointer-events:none;opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}
+@media (max-width:640px){.top{padding:8px 12px}.top h2{font-size:18px}.res{gap:10px;font-size:13px}.pane{padding:12px}.box{padding:16px}.box h2{font-size:23px}}
+</style>
+</head>
+<body>
+<div id="view"><canvas id="c"></canvas><canvas id="h"></canvas></div>
+<div id="pad" class="hide">
+  <button id="bPause" aria-label="一時停止">II</button>
+  <button id="bFire" class="tch">FIRE</button>
+  <button id="bZoom" class="tch">ZOOM</button>
+  <div id="wBtns" class="tch"></div>
+  <div id="sBtns" class="tch"></div>
+  <button id="bHold" class="tch hide">止</button>
+</div>
+<div id="hint" class="hide">クリックで照準を握る ・ マウス 旋回センサー ・ 左 射撃 ・ 右/Z 倍率 ・ 1-4 武器 ・ F/G 支援 ・ Space 前進/停止 ・ T 映像 ・ Esc 停止</div>
+<div id="title" class="scr veil">
+  <div class="en">HAKUNETSU</div>
+  <h1>白熱</h1>
+  <p>夜の街の上空を、攻撃機が回り続ける。白く光るのは生きている者。冷えていくのは死んだ者。地上班を、屍の群れから守れ。</p>
+  <div class="row"><button class="btn pri" id="tStart">拠点へ</button><button class="btn" id="tHelp">操作</button></div>
+</div>
+<div id="base" class="scr solid hide">
+  <div class="hdr"><div class="top"><h2>拠点</h2><div class="res"><span>物資 <b id="rSup">0</b></span><span>生存者 <b id="rSurv">0</b></span><span>★ <b id="rStar">0</b></span></div><button class="btn" id="bBack" style="min-height:36px;padding:4px 12px">題字へ</button></div>
+  <div class="tabs"><button data-t="ops" class="on">作戦</button><button data-t="fac">施設</button><button data-t="def">拠点防衛</button><button data-t="air">機体と武器</button><button data-t="opt">設定</button></div></div>
+  <div class="pane" id="pane"></div>
+</div>
+<div id="brief" class="scr hide"><div class="box" id="briefBox"></div></div>
+<div id="result" class="scr hide"><div class="box" id="resBox"></div></div>
+<div id="pause" class="scr hide"><div class="box" id="pauseBox"></div></div>
+<div id="help" class="scr hide"><div class="box" id="helpBox"></div></div>
+<div id="toast"></div>
+<script>

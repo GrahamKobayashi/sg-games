@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "note": "controls: keyboard/mouse/touch。全作がスマホ縦画面とPC横画面に対応。artifact は現在オーナーのみ閲覧可。",
   "categories": [
     {
@@ -522,6 +522,29 @@
       "thumb": "games/juza/thumb.png",
       "related": [
         "dantai"
+      ]
+    },
+    {
+      "folder": "hakunetsu",
+      "title": "白熱 HAKUNETSU",
+      "title_ja": "白熱",
+      "title_en": "HAKUNETSU",
+      "description": "旋回する攻撃機の熱映像で地上班と拠点を屍の群れから守る3Dシューティング（重め・約690KB）",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/hakunetsu/index.html",
+      "artifact": "https://claude.ai/artifact/WDH97oRoPCPtnjt99NjWpB",
+      "kind": "pursuit",
+      "category": "pursuit",
+      "order": 26,
+      "updated": "2026-12-20",
+      "size_bytes": 687709,
+      "thumb": "games/hakunetsu/thumb.png",
+      "related": [
+        "yotaka"
       ]
     }
   ]
