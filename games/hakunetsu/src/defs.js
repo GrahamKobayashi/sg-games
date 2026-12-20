@@ -29,7 +29,7 @@ export const ZT = {
   armor: { n: '装甲屍', hp: 260, spd: 1.5, dps: 12, ar: 14, sz: 1.08, heat: .38, w: 1.15, sw: .6 },
   brute: { n: '巨躯', hp: 1400, spd: 1.25, dps: 40, ar: 22, sz: 2.1, heat: .55, w: 1.25, sw: .45 },
   scream: { n: '叫び', hp: 90, spd: 1.7, dps: 6, ar: 0, sz: .95, heat: .6, w: .85, sw: .7, scream: 1 },
-  mother: { n: '母体', hp: 11000, spd: .95, dps: 90, ar: 24, sz: 4.2, heat: .95, w: 1.5, sw: .35, boss: 1 },
+  mother: { n: '母体', hp: 11000, spd: 1.15, dps: 90, ar: 24, sz: 4.2, heat: .95, w: 1.5, sw: .35, boss: 1 },
 };
 export const ZKEYS = Object.keys(ZT);
 

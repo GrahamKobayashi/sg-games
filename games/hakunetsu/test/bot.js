@@ -2,9 +2,10 @@
 window.__bot = function (skill) {
   const J = __hk, G = J.G, Z = J.Z, H = J.H;
   const react = [1.2, .7, .35][skill] ?? .7, slewSpd = [90, 160, 260][skill] ?? 160;
-  let tgt = null, tT = 0, wantW = 0;
+  let tgt = null, tT = 0, wantW = 0, maskT = 0, skipBoss = 0;
   G.bot = (dt) => {
-    tT -= dt;
+    tT -= dt; skipBoss -= dt;
+    if (tgt && tgt.ty === 7 && G.hit && G.hit.y > 2.5) { maskT += dt; if (maskT > 1.5) { skipBoss = 4; maskT = 0; tT = 0; } } else maskT = 0;
     const hs = H.filter(h => !h.dead && !h.hidden);
     const refs = hs.length ? hs : J.T.filter(t => !t.gone && t.hp > 0);
     if (tT <= 0) {
@@ -18,7 +19,7 @@ window.__bot = function (skill) {
         let near = 0; for (let j = 0; j < Z.n; j += 1) if (Z.on[j] && Math.abs(Z.x[j] - Z.x[i]) < 7 && Math.abs(Z.z[j] - Z.z[i]) < 7) near++;
         const ty = Z.ty[i];
         const big = ty >= 4; // armor brute scream mother
-        const sc = Z.ty[i] === 7 ? 99 : (near + (big ? 6 : 0)) / (8 + md);
+        const sc = Z.ty[i] === 7 && skipBoss <= 0 ? (md < 110 ? 99 : .45) : (near + (big ? 6 : 0)) / (8 + md);
         if (sc > bs) { bs = sc; best = { i, md, near, big, ty }; }
       }
       for (const n of J.NE) if (!n.dead) { const sc = .5; if (sc > bs) { bs = sc; best = { nest: n, md: 99, near: 5, big: true }; } }

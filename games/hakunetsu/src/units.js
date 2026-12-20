@@ -41,10 +41,21 @@ export function clearUnits() {
   if (U2.heli) scene.remove(U2.heli.mesh); U2.heli = null; if (U2.bags) scene.remove(U2.bags); U2.bags = null;
   U2.ff = 0; U2.civLost = 0; U2.solLost = 0; flowT = 0; fdist.fill(-1); head.fill(-1);
 }
+// 区域の内側で、建物に埋まらない近くの空きマスを探す(区域外や建物の中に湧くと、動けず爆風の格子にも入らず無敵になっていた)
+export function freeSpot(x, z) {
+  const lim = S / 2 - 3; x = clamp(x, -lim, lim); z = clamp(z, -lim, lim);
+  if (!blocked(x, z)) return { x, z };
+  for (let r = 1; r <= 12; r++) for (let k = 0; k < 8 * r; k++) {
+    const a = k / (8 * r) * 6.2832, qx = x + Math.cos(a) * r * CELL, qz = z + Math.sin(a) * r * CELL;
+    if (Math.abs(qx) < lim && Math.abs(qz) < lim && !blocked(qx, qz)) return { x: qx, z: qz };
+  }
+  return { x, z };
+}
 export function spawnZ(type, x, z, hpMul = 1) {
   if (Z.alive >= MAXZ - 2) return -1;
   const i = Z.free.length ? Z.free.pop() : Z.n++;
   const t = TY[TYI[type]];
+  const q = freeSpot(x, z); x = q.x; z = q.z;
   Z.x[i] = x; Z.z[i] = z; Z.vx[i] = 0; Z.vz[i] = 0; Z.ty[i] = TYI[type]; Z.hp[i] = Z.hpm[i] = t.hp * hpMul * (t.boss ? 1 : 1); Z.ph[i] = R() * 6.28; Z.on[i] = 1;
   Z.cd[i] = 0; Z.sc[i] = rnd(4, 9); Z.fire[i] = 0; Z.age[i] = 0; Z.ry[i] = R() * 6.28; Z.boost[i] = 0; Z.stun[i] = 0;
   Z.alive++;
@@ -303,8 +314,16 @@ export function updateUnits(dt) {
         while (j >= 0 && cnt < 8) { if (j !== i) { const ddx = x - Z.x[j], ddz = z - Z.z[j], d2 = ddx * ddx + ddz * ddz, rr = rad + .55 * TY[Z.ty[j]].sz; if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), p = (rr - d) / d * .5; x += ddx * p * .5; z += ddz * p * .5; } cnt++; } j = next[j]; }
       }
     }
+    // 押し合いで建物の中へ押し込まない
+    if (blocked(x, z) && !blocked(Z.x[i], Z.z[i])) { x = Z.x[i]; z = Z.z[i]; }
     let nx = x + Z.vx[i] * dt, nz = z + Z.vz[i] * dt;
-    if (blocked(nx, nz) && !t.boss) { if (!blocked(nx, z)) nz = z; else if (!blocked(x, nz)) nx = x; else { nx = x; nz = z; } }
+    if (blocked(x, z)) {
+      // もう建物や区域外に埋まっている: 近くの空きマスへ歩いて出る(母体も同じ)
+      if (!Z.esc) Z.esc = {};
+      let e = Z.esc[i]; if (!e || e.t < G.t) { const q = freeSpot(x, z); e = Z.esc[i] = { x: q.x, z: q.z, t: G.t + 1 }; }
+      const ex = e.x - x, ez = e.z - z, el = Math.hypot(ex, ez) || 1, es = Math.min(el, Math.max(2.5, t.spd) * dt);
+      nx = x + ex / el * es; nz = z + ez / el * es;
+    } else if (blocked(nx, nz)) { if (!blocked(nx, z)) nz = z; else if (!blocked(x, nz)) nx = x; else { nx = x; nz = z; } }
     if (Math.abs(nx) > S / 2 + 30 || Math.abs(nz) > S / 2 + 30) { nx = x; nz = z; }
     Z.x[i] = nx; Z.z[i] = nz;
     const v = Math.hypot(Z.vx[i], Z.vz[i]);

@@ -168,7 +168,7 @@ export function buildMap(theme, seed, mtype) {
       if (z1 - z0 < 9) continue;
       const hx = rnd(7, Math.min(11, lw - 3)), hz = rnd(7, Math.min(10, z1 - z0 - 3)), cxh = x + lw / 2, czh = side ? z1 - hz / 2 - 1.5 : z0 + hz / 2 + 1.5;
       const wh = rnd(3.2, 6.2), warm = R() < .18 ? .08 : 0;
-      gb.box(cxh, 0, czh, hx, wh, hz, 0, .25 + warm, .27, 1); gb.gable(cxh, wh, czh, hx, hz, rnd(1.8, 3), R() < .5 ? 0 : 1.5708, .25 + warm * .6);
+      gb.box(cxh, 0, czh, hx, wh, hz, 0, .25 + warm, .27, 1); { const rot = R() < .5; gb.gable(cxh, wh, czh, rot ? hz : hx, rot ? hx : hz, rnd(1.8, 3), rot ? 1.5708 : 0, .25 + warm * .6); } // 回した屋根は幅と奥行きを入れ替える(ずれていた)
       if (R() < .3) gb.box(cxh + hx * .25, wh + 1, czh, .6, 2, .6, 0, .5, .5); // 煙突
       solid(cxh - hx / 2, czh - hz / 2, cxh + hx / 2, czh + hz / 2, wh, wh + 1.5); W.bld.push({ x0: cxh - hx / 2, x1: cxh + hx / 2, z0: czh - hz / 2, z1: czh + hz / 2, h: wh });
       // 庭木と塀
@@ -197,7 +197,7 @@ export function buildMap(theme, seed, mtype) {
     for (const [a0, a1] of parts) {
       const h = rnd(8, 13), zz0 = b.z0 + 3, zz1 = b.z1 - rnd(5, 10);
       gb.box((a0 + a1) / 2, 0, (zz0 + zz1) / 2, a1 - a0 - 2, h, zz1 - zz0, 0, .22, .25, 0);
-      gb.gable((a0 + a1) / 2, h, (zz0 + zz1) / 2, a1 - a0 - 2, zz1 - zz0, 2, 1.5708, .25);
+      gb.gable((a0 + a1) / 2, h, (zz0 + zz1) / 2, zz1 - zz0, a1 - a0 - 2, 2, 1.5708, .25);
       for (let x = a0 + 4; x < a1 - 4; x += 6) gb.box(x, h + 1, (zz0 + zz1) / 2, .9, .6, .9, 0, .62, .62);
       solid(a0 + 1, zz0, a1 - 1, zz1, h, h + 1.5); W.bld.push({ x0: a0 + 1, x1: a1 - 1, z0: zz0, z1: zz1, h });
       if (R() < .6) { const x = rnd(a0 + 3, a1 - 3); truckStatic(x, zz1 + 3); }
@@ -254,7 +254,7 @@ export function buildMap(theme, seed, mtype) {
   for (let i = 0; i < 260; i++) {
     const a = R() * 6.283, rr = rnd(S / 2 + 20, S / 2 + 420); const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     if (theme === 'harbor' && z > water) continue;
-    if (Math.abs(x) < S / 2 + 6 && Math.abs(z) < S / 2 + 6) continue;
+    if (Math.abs(x) < S / 2 + 22 && Math.abs(z) < S / 2 + 22) continue; // 区域内の道に食い込まない
     if (R() < .4) tree(x, z); else { const sx = rnd(8, theme === 'city' ? 26 : 14), sz = rnd(8, 18), h = theme === 'city' ? rnd(8, 30) : rnd(3, 9); gb.box(x, 0, z, sx, h, sz, 0, .24, .27, theme === 'city' ? 1 : 0); }
   }
   // 地面
