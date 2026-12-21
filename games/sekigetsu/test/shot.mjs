@@ -1,0 +1,18 @@
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import fs from 'fs';
+const W=+(process.env.W||1280),H=+(process.env.H||720),SEC=+(process.env.SEC||4);
+const exe=fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined;
+const b=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:W,height:H},hasTouch:!!process.env.TOUCH,isMobile:!!process.env.TOUCH});
+await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push(m.text())});
+await p.goto('file://'+process.cwd()+'/index.html',{waitUntil:'domcontentloaded'});await p.waitForTimeout(3000);
+const tag=process.env.TAG||'a';
+await p.screenshot({path:`shots/${tag}_title.png`});
+await p.evaluate(()=>{const S=__sg;S.G.noLock=true;S.G.noPause=true;localStorage.clear();S.newGame(+(window.SEED||1),1,1);});
+await p.waitForTimeout(4000);
+if(process.env.SETUP) await p.evaluate(process.env.SETUP);
+await p.waitForTimeout(SEC*1000);
+await p.screenshot({path:`shots/${tag}_play.png`});
+console.log(JSON.stringify(await p.evaluate(()=>{const S=__sg;return {st:S.G.state,fps:S.G.fps.toFixed(1),p:[S.P.x,S.P.y,S.P.z].map(v=>v.toFixed(1)),z:S.Z.length,ch:S.CH.meshes.size,tod:S.G.tod.toFixed(2)}})));
+console.log(errs.slice(0,12).join('\n'));
+process.exit(0);

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>赤月 SEKIGETSU</title>
+<meta name="claude:search" content="七日ごとに赤い月が昇り、屍の群れが押し寄せる一人称のブロック世界サバイバル。全てのブロックを壊して集め、作り、拠点を建てる。木の枠から木・石・打ちっ放し・鋼へ金槌で強化、扉・梯子・杭・有刺鉄線・松明・焚き火・作業台・炉・収納箱・寝袋。屍は道を探し、塞がれれば叩き壊し、支えを失った建物は崩れる。昼は歩き夜は走る歩屍・這い屍・肥満屍・野良・吐き屍・叫び女・屍犬・兵屍・爆屍、鹿と野兎と狼。町の民家・雑貨店・銃砲店・診療所・倉庫・給油所、農家と山小屋、雪原の無線小屋、焦土の前哨基地を漁る。空腹と渇き、感染、品質つきの道具と武器、弓・弩・拳銃・散弾銃・猟銃・短機関銃・突撃銃・狙撃銃・火炎瓶・筒爆弾、技能と手引書。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 生き残った者の手帳。短く、乾いて、ときどき震える。
+   IDEA: 昼は集めて建てる。夜は隠れる。七日目は、建てたものが試される。
+   PICTURE: 手続き生成のブロック世界。錆と骨の色の計器、赤い月の夜だけ世界が赤く染まる。
+   COLOUR and TYPE: 墨 #0c0b0a、骨 #e9e2d4、錆 #c0622e、血月 #d0302a、苔 #8fa070。Chakra Petch(数字)+ 禅角ゴシック + しっぽり明朝(題字)。 */
+:root{color-scheme:dark;--ink:#e9e2d4;--dim:#9a9184;--rust:#c0622e;--red:#d0302a;--moss:#8fa070;--gold:#e0b050;--bg:#0c0b0a;--pan:rgba(16,14,12,.92);--pan2:rgba(28,25,22,.92);--line:rgba(233,226,212,.16);--num:"Chakra Petch",ui-monospace,monospace;--mincho:"Shippori Mincho B1",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:14px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.hide{display:none!important}
+.num{font-family:var(--num);letter-spacing:.03em}
+#view{position:fixed;inset:0;overflow:hidden;background:#000}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* ---- HUD ---- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#vig{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(140,0,0,.75));transition:opacity .15s}
+#red{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(90,0,0,.35));opacity:0}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:rgba(240,235,225,.85);box-shadow:0 0 2px #000}
+#cross .a{width:2px;height:8px;left:-1px}#cross .b{width:8px;height:2px;top:-1px}
+#hit{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;opacity:0;transition:opacity .1s}
+#hit::before,#hit::after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff;transform:rotate(45deg)}#hit::after{transform:rotate(-45deg)}
+#hit.head::before,#hit.head::after{background:#ff4a3a}
+#prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);text-align:center;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap;font-size:15px}
+#prompt small{display:block;font-weight:500;color:var(--dim);font-size:12px}
+#clickme{position:absolute;left:50%;top:38%;transform:translateX(-50%);padding:10px 22px;background:rgba(12,11,10,.8);border:1px solid var(--rust);font-weight:700;font-size:16px}
+#prog{position:absolute;left:50%;top:calc(50% + 70px);width:160px;height:5px;margin-left:-80px;background:rgba(0,0,0,.5);border:1px solid var(--line)}
+#prog i{display:block;height:100%;background:var(--gold);width:0}
+#clock{position:absolute;left:14px;top:12px;text-shadow:0 1px 3px #000}
+#clock .d{font:800 22px/1 var(--mincho)}#clock .t{font:700 20px/1 var(--num);margin-left:8px}
+#clock .bm{font-size:12px;color:var(--dim);margin-top:4px}#clock .bm.on{color:#ff6a50;font-weight:700}
+#guide{position:absolute;left:14px;top:72px;max-width:300px;font-size:13px;background:rgba(10,9,8,.55);border-left:3px solid var(--rust);padding:6px 10px;text-shadow:0 1px 2px #000}
+#guide b{color:var(--gold);font-weight:700;display:block;font-size:11px;letter-spacing:.1em}
+#compass{position:absolute;left:50%;top:8px;width:min(520px,60vw);height:26px;transform:translateX(-50%);overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+#compass span{position:absolute;top:0;transform:translateX(-50%);font:700 13px var(--num);text-shadow:0 1px 2px #000;white-space:nowrap}
+#compass .mk{color:var(--gold)}
+#compass::after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:6px;background:var(--ink)}
+#bars{position:absolute;left:14px;bottom:14px;width:230px}
+.bar{height:16px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);margin-top:4px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;transition:width .2s}
+.bar span{position:absolute;left:6px;top:0;font:700 11px/16px var(--num);text-shadow:0 1px 2px #000}
+.bar.hp i{background:linear-gradient(#c83a30,#8a2018)}.bar.st i{background:linear-gradient(#d8b048,#9a7820)}
+.bar.sm{height:9px;display:inline-block;width:calc(50% - 2px)}.bar.sm span{font-size:9px;line-height:9px;left:auto;right:4px}
+.bar.fd i{background:#b07a3a}.bar.dk i{background:#3a7ab0}
+#stat{font-size:12px;color:var(--dim);margin-bottom:2px;text-shadow:0 1px 2px #000}
+#stat .bad{color:#ff8a5a}
+#belt{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:3px;pointer-events:auto}
+.slot{width:54px;height:54px;background:rgba(16,14,12,.7);border:1px solid rgba(233,226,212,.18);position:relative;flex:none}
+.slot canvas{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.slot .n{position:absolute;right:3px;bottom:1px;font:700 12px var(--num);text-shadow:0 1px 2px #000,0 0 3px #000}
+.slot .k{position:absolute;left:3px;top:1px;font:700 10px var(--num);color:var(--dim)}
+.slot .du{position:absolute;left:3px;right:3px;bottom:2px;height:3px;background:rgba(0,0,0,.6)}.slot .du i{display:block;height:100%}
+.slot .qq{position:absolute;left:0;top:0;bottom:0;width:3px}
+.slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 12px rgba(224,176,80,.3)}
+#heldName{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);font-weight:700;text-shadow:0 1px 3px #000;font-size:13px;white-space:nowrap}
+#ammo{position:absolute;right:18px;bottom:16px;text-align:right;text-shadow:0 1px 3px #000}
+#ammo .a{font:700 34px/1 var(--num)}#ammo .r{font:700 16px var(--num);color:var(--dim)}
+#toasts{position:absolute;right:16px;top:60px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.toast{background:rgba(12,11,10,.72);padding:3px 10px;border-right:3px solid var(--moss);font-weight:700;font-size:13px;animation:tin .2s ease-out}
+@keyframes tin{from{transform:translateX(20px);opacity:0}}
+#announce{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
+#announce .h{font:800 clamp(34px,6vw,62px)/1.1 var(--mincho);text-shadow:0 0 30px rgba(200,30,20,.7),0 2px 6px #000;letter-spacing:.1em}
+#announce .s{font-size:16px;color:var(--ink);text-shadow:0 1px 4px #000;margin-top:6px}
+#xpbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.4)}#xpbar i{display:block;height:100%;background:var(--gold);width:0}
+#lv{position:absolute;right:18px;top:12px;text-align:right;text-shadow:0 1px 3px #000;font-size:12px;color:var(--dim)}
+#lv b{font:700 20px var(--num);color:var(--ink)}
+#horde{position:absolute;right:18px;top:64px;color:#ff6a50;font-weight:700;text-shadow:0 1px 3px #000;font-size:13px}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 28vmin,#000 28.5vmin);opacity:0}
+#scope::before,#scope::after{content:"";position:absolute;left:50%;top:50%;background:#000}#scope::before{width:56vmin;height:1px;transform:translate(-50%,-50%)}#scope::after{height:56vmin;width:1px;transform:translate(-50%,-50%)}
+/* ---- 画面 ---- */
+.scr{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.veil{background:radial-gradient(ellipse at 50% 40%,rgba(30,6,4,.35),rgba(8,7,6,.82) 75%)}
+#title{align-items:center;justify-content:center;text-align:center;gap:8px;padding:24px}
+#title h1{font:800 clamp(72px,18vw,170px)/1 var(--mincho);margin:0;letter-spacing:.06em;color:var(--ink);text-shadow:0 0 60px rgba(200,40,30,.55)}
+#title h1 span{color:var(--red)}
+#title .en{font:700 clamp(13px,2.4vw,18px) var(--num);letter-spacing:.6em;color:var(--dim);margin-left:.6em}
+#title .tag{font:700 clamp(15px,2.6vw,20px) var(--mincho);margin:14px 0 18px;color:#d8cfc0}
+.btns{display:flex;flex-direction:column;gap:8px;width:min(340px,86vw)}
+.btn{padding:12px 16px;border:1px solid var(--line);background:rgba(20,18,16,.75);font-weight:700;font-size:16px;text-align:center;transition:background .15s,border-color .15s}
+.btn:hover,.btn:focus-visible{background:rgba(192,98,46,.25);border-color:var(--rust);outline:none}
+.btn.main{background:linear-gradient(180deg,#a8381e,#7a2414);border-color:#d0502a}
+.btn.main:hover{background:linear-gradient(180deg,#c04424,#8a2a18)}
+.btn small{display:block;font-weight:500;font-size:12px;color:var(--dim)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--pan);border:1px solid var(--line);padding:16px;width:min(560px,94vw);margin:auto}
+.panel h2{font:800 26px var(--mincho);margin:0 0 10px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.opt select,.opt input[type=range]{background:#1c1916;color:var(--ink);border:1px solid var(--line);padding:6px;font:inherit;max-width:58%}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{padding:6px 10px;border:1px solid var(--line);font-size:13px}.seg button.on{background:var(--rust);border-color:var(--rust);color:#fff}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}.keys b{font-family:var(--num);color:var(--gold);text-align:right}
+/* ---- 鞄 ---- */
+#inv{position:fixed;inset:0;z-index:15;background:rgba(6,5,4,.78);display:flex;flex-direction:column;padding:10px 12px;gap:8px}
+#inv .tabs{display:flex;gap:4px;align-items:center}
+#inv .tabs button{padding:6px 14px;border:1px solid var(--line);font-weight:700}
+#inv .tabs button.on{background:var(--rust);border-color:var(--rust)}
+#inv .tabs .x{margin-left:auto}
+#inv .cols{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.95fr);gap:10px;min-height:0}
+.col{background:var(--pan);border:1px solid var(--line);padding:10px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.col h3{margin:0 0 6px;font:700 15px var(--mincho);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.col h3 small{font:500 12px "Zen Kaku Gothic New";color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.grid .slot{width:auto;height:auto;aspect-ratio:1}
+.grid.belt{margin-top:8px;grid-template-columns:repeat(9,minmax(0,1fr))}
+.slot.pick{outline:2px solid var(--gold)}
+.slot.can{cursor:pointer}.slot.can:hover{border-color:rgba(233,226,212,.45)}
+#hand{position:fixed;z-index:30;width:48px;height:48px;pointer-events:none;transform:translate(-50%,-50%)}
+.rlist{display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1;min-height:80px}
+.rec{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid transparent;cursor:pointer;text-align:left}
+.rec canvas{width:30px;height:30px;flex:none}
+.rec .nm{flex:1;font-size:13px}
+.rec .nm small{display:block;color:var(--dim);font-size:11px}
+.rec.no{opacity:.45}.rec.lock{opacity:.3}
+.rec.on{border-color:var(--rust);background:rgba(192,98,46,.15)}
+.rdet{border-top:1px solid var(--line);padding-top:8px;margin-top:6px;font-size:13px}
+.rdet .ing{display:flex;justify-content:space-between}.rdet .ing.short{color:#ff8a6a}
+.cats{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}.cats button{padding:3px 8px;border:1px solid var(--line);font-size:12px}.cats button.on{background:#3a2a20;border-color:var(--rust)}
+.queue{display:flex;gap:4px;margin-top:6px;min-height:36px;flex-wrap:wrap}.queue .slot{width:36px;height:36px}
+.queue .slot .pr{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}
+.tip{position:fixed;z-index:40;pointer-events:none;background:#14110e;border:1px solid var(--rust);padding:6px 10px;font-size:12px;max-width:240px}
+.tip b{font-size:14px;display:block}
+.perk{display:flex;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+.perk .nm{flex:1}.perk .nm b{font-size:15px}.perk .nm small{display:block;color:var(--dim);font-size:12px}
+.pips{display:flex;gap:2px}.pips i{width:10px;height:10px;border:1px solid var(--dim)}.pips i.on{background:var(--gold);border-color:var(--gold)}
+.perk button{width:32px;height:32px;border:1px solid var(--line);font-weight:700;font-size:18px}.perk button:not(:disabled):hover{background:var(--rust)}
+#mapc{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000}
+/* ---- タッチ ---- */
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#touch .b{position:absolute;pointer-events:auto;width:58px;height:58px;border-radius:50%;background:rgba(20,18,16,.45);border:1px solid rgba(233,226,212,.3);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+#touch .b.on{background:rgba(192,98,46,.55)}
+#touch .b.big{width:78px;height:78px;font-size:18px}
+#stick{position:absolute;width:120px;height:120px;border-radius:50%;border:1px solid rgba(233,226,212,.25);opacity:0;pointer-events:none}#stick.on{opacity:1}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(233,226,212,.25)}
+@media (max-width:820px){#inv .cols{grid-template-columns:1fr;overflow:auto}.col{max-height:none;overflow:visible}#bars{width:170px}.slot{width:42px;height:42px}#guide{display:none}#compass{top:4px}}
+@media (pointer:coarse){#guide{left:50%;transform:translateX(-50%);top:120px;font-size:11px;max-width:300px;padding:3px 8px}#guide div{display:none}#belt{bottom:auto;top:44px}#heldName{bottom:auto;top:96px}#ammo{bottom:auto;top:96px}}
+</style>
+</head>
+<body>
+<div id="view"><canvas id="c"></canvas></div>
+<div id="hud" class="hide">
+  <div id="red"></div><div id="scope"></div><div id="vig"></div>
+  <div id="compass"></div>
+  <div id="clock"><span class="d"></span><span class="t num"></span><div class="bm"></div></div>
+  <div id="guide" class="hide"></div>
+  <div id="lv">Lv <b class="num">1</b><div id="pts"></div></div>
+  <div id="horde" class="hide"></div>
+  <div id="cross"><i class="a" style="top:-14px"></i><i class="a" style="top:6px"></i><i class="b" style="left:-14px"></i><i class="b" style="left:6px"></i></div>
+  <div id="hit"></div>
+  <div id="prompt"></div>
+  <div id="clickme" class="hide">クリックで操作に戻る</div>
+  <div id="prog" class="hide"><i></i></div>
+  <div id="toasts"></div>
+  <div id="announce"><div class="h"></div><div class="s"></div></div>
+  <div id="bars"><div id="stat"></div>
+    <div class="bar hp"><i></i><span class="num"></span></div>
+    <div class="bar st"><i></i><span class="num"></span></div>
+    <div><div class="bar sm fd"><i></i><span class="num"></span></div> <div class="bar sm dk"><i></i><span class="num"></span></div></div>
+  </div>
+  <div id="heldName"></div>
+  <div id="belt"></div>
+  <div id="ammo"><div class="a num"></div><div class="r num"></div></div>
+  <div id="xpbar"><i></i></div>
+</div>
+<div id="touch" class="hide">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="b big" data-m="l" style="right:22px;bottom:110px">攻</button>
+  <button class="b" data-m="r" style="right:112px;bottom:150px">構</button>
+  <button class="b" data-k="Space" style="right:106px;bottom:70px">跳</button>
+  <button class="b" data-k="KeyE" style="right:28px;bottom:206px">使</button>
+  <button class="b" data-k="KeyR" style="right:112px;bottom:226px">装</button>
+  <button class="b" data-k="KeyC" style="right:186px;bottom:40px">屈</button>
+  <button class="b" data-k="Tab" style="left:16px;top:120px">鞄</button>
+  <button class="b" data-k="KeyF" style="left:16px;top:186px">灯</button>
+  <button class="b" data-k="ShiftLeft" style="right:186px;bottom:110px">走</button>
+  <button class="b" data-k="Escape" style="left:16px;top:54px">||</button>
+</div>
+<div id="inv" class="hide"></div>
+<div id="hand" class="hide"></div>
+<div id="title" class="scr veil">
+  <h1><span>赤</span>月</h1><div class="en">SEKIGETSU</div>
+  <div class="tag">七日ごとに、月は赤くなる。</div>
+  <div class="btns" id="tbtns"></div>
+  <div style="margin-top:18px;font-size:12px;color:var(--dim)" id="tfoot"></div>
+</div>
+<div id="menu" class="scr veil hide"></div>
+<script>

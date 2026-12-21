@@ -17,7 +17,7 @@ games/<フォルダ>/src/ など   ソースとビルド・テスト用スクリ
 
 ## 表示グループ
 
-`games.json` の `categories` に従って、**本気版**と**気軽に遊べる作品**を分けて表示してください（本気版が先）。本気版は今のところ墜星 TSUISEI・銃座 JUZA・白熱 HAKUNETSU の3作です。
+`games.json` の `categories` に従って、**本気版**と**気軽に遊べる作品**を分けて表示してください（本気版が先）。本気版は今のところ墜星 TSUISEI・銃座 JUZA・白熱 HAKUNETSU・赤月 SEKIGETSU の4作です。
 
 ## games.json の項目
 
