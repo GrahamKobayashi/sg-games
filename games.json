@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-22",
   "note": "controls: keyboard/mouse/touch。全作がスマホ縦画面とPC横画面に対応。artifact は現在オーナーのみ閲覧可。",
   "categories": [
     {
@@ -357,7 +357,10 @@
       "order": 17,
       "updated": "2026-12-16",
       "size_bytes": 47737,
-      "thumb": "games/yotaka/thumb.png"
+      "thumb": "games/yotaka/thumb.png",
+      "related": [
+        "hakunetsu"
+      ]
     },
     {
       "folder": "tekki",
@@ -457,7 +460,10 @@
       "order": 22,
       "updated": "2026-12-16",
       "size_bytes": 51588,
-      "thumb": "games/nanayo/thumb.png"
+      "thumb": "games/nanayo/thumb.png",
+      "related": [
+        "sekigetsu"
+      ]
     },
     {
       "folder": "tokoyo",
@@ -545,6 +551,29 @@
       "thumb": "games/hakunetsu/thumb.png",
       "related": [
         "yotaka"
+      ]
+    },
+    {
+      "folder": "sekigetsu",
+      "title": "赤月 SEKIGETSU",
+      "title_ja": "赤月",
+      "title_en": "SEKIGETSU",
+      "description": "七日ごとの赤い月の群れに備え、壊して集めて建てる一人称ブロック世界サバイバル（重め・約750KB）",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch"
+      ],
+      "entry": "games/sekigetsu/index.html",
+      "artifact": "https://claude.ai/artifact/874d2Kgj63xV4sabCjLxpd",
+      "kind": "pursuit",
+      "category": "pursuit",
+      "order": 27,
+      "updated": "2026-12-22",
+      "size_bytes": 754094,
+      "thumb": "games/sekigetsu/thumb.png",
+      "related": [
+        "nanayo"
       ]
     }
   ]
