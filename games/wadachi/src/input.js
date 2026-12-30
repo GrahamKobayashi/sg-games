@@ -8,14 +8,16 @@ export const ACT = [ // id, 名前, 既定キー
 ];
 const KEY = 'wadachi_input';
 export const IN = {
-  cfg: { dev: null, axes: {}, btn: {}, deg: 900, lin: 0, dead: .005, steerSens: 1, ped: { thr: 1, brk: 1, clutch: 1 }, clutchOn: false, ffb: .6, ffbInv: false, mouse: false }, steer: 0, thr: 0, brk: 0, clutch: 0, src: 'key', keys: {}, held: {}, press: new Set(), look: { x: 0, y: 0 }, zoom: 1, touch: { on: false, steer: 0, thr: 0, brk: 0 }, pads: [], lastPad: null, wheelSeen: null, vib: 0, listen: null, awake: {},
+  cfg: { dev: null, axes: {}, btn: {}, deg: 900, lin: 0, dead: .005, spd: 0, smo: 0, steerSens: 1, ped: { thr: 1, brk: 1, clutch: 1 }, clutchOn: false, ffb: .6, ffbInv: false, mouse: false }, steer: 0, thr: 0, brk: 0, clutch: 0, src: 'key', keys: {}, held: {}, press: new Set(), look: { x: 0, y: 0 }, zoom: 1, touch: { on: false, steer: 0, thr: 0, brk: 0 }, pads: [], lastPad: null, wheelSeen: null, vib: 0, listen: null, awake: {}, hit: {},
 };
+/** 回転角に合わせた切れ方。回転の小さいハンコンほど、中央をゆるく・速いほど切れを抑え・信号のふらつきをならす */
+export function presetFor(deg) { const c = IN.cfg, k = clamp((540 - deg) / 360, 0, 1); c.deg = deg; c.steerSens = 1; c.lin = Math.round(k * 5) / 10; c.spd = Math.round(k * 16) / 20; c.smo = Math.round(k * 8) / 20; c.dead = k > 0 ? .005 + Math.round(k * 5) * .005 : .005; saveInput(); }
 export function loadInput() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) Object.assign(IN.cfg, s); } catch (e) { } }
 export function saveInput() { try { localStorage.setItem(KEY, JSON.stringify(IN.cfg)); } catch (e) { } }
 const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
 export function initInput(cv) {
   loadInput(); const keyAct = {}; for (const a of ACT) if (a[2]) keyAct[a[2]] = a[0]; Object.assign(keyAct, { Enter: 'use' });
-  addEventListener('keydown', e => { if (typing(e)) return; if (IN.keys[e.code]) return; IN.keys[e.code] = 1; const a = keyAct[e.code]; if (a) { IN.press.add(a); IN.held[a] = 1; } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Tab'].includes(e.code)) e.preventDefault(); });
+  addEventListener('keydown', e => { if (typing(e)) return; if (IN.keys[e.code]) return; IN.keys[e.code] = 1; const a = keyAct[e.code]; if (a) { IN.press.add(a); IN.held[a] = 1; IN.hit[a] = performance.now(); } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Tab'].includes(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => { delete IN.keys[e.code]; const a = keyAct[e.code]; if (a) delete IN.held[a]; }); addEventListener('blur', () => { IN.keys = {}; IN.held = {}; });
   let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; }); addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }); addEventListener('pointercancel', () => drag = null);
   addEventListener('pointermove', e => { IN.mx = e.clientX / innerWidth * 2 - 1; if (drag && e.pointerId === drag.id) { IN.look.x -= (e.clientX - drag.x) * .0042; IN.look.y = clamp(IN.look.y - (e.clientY - drag.y) * .003, -.6, .5); IN.look.t = 0; drag.x = e.clientX; drag.y = e.clientY; } });
@@ -34,8 +36,9 @@ export function pressed(base) { const l = pads(); for (let k = 0; k < l.length; 
 const rawAx = (list, a) => { const p = find(list, a); if (!p) return null; return a.kind === 'b' ? (p.buttons[a.i] ? p.buttons[a.i].value : null) : p.axes[a.i] ?? null; };
 function axis(list, name) { // ペダル 0..1
   const a = IN.cfg.axes[name]; if (!a) return null; const v = rawAx(list, a); if (v === null) return null; const w = IN.awake; if (w[name] === undefined) w[name] = v; if (w[name] !== true) { if (Math.abs(v - w[name]) < .004 && Math.abs(v - a.rest) > .04) return 0; w[name] = true; } // 触るまで 0 を返す機種への対策
-  const t = (v - a.rest) / ((a.full - a.rest) || 1); return clamp((t - .03) / .95, 0, 1);
+  const t = (v - a.rest) / ((a.full - a.rest) || 1); return clamp((t - .04) / .93, 0, 1);
 }
+const dig = {}, ped = (l, n, dt) => { const v = axis(l, n) || 0, a = IN.cfg.axes[n]; if (!a || !a.dig) return v; const p = dig[n] || 0; return dig[n] = v > p ? Math.min(v, p + dt * (n === 'brk' ? 1.5 : 2)) : Math.max(v, p - dt * 5); }; // オン・オフ式のペダルは踏み込みをなめらかにする
 const btnState = {};
 export const STD = { up: 5, down: 4, park: 1, use: 0, cam: 3, blinkL: 14, blinkR: 15, light: 12, ret: 13, horn: 10, map: 8, pause: 9, engine: 2, lookR: 11 };
 export function pollInput(dt, st) {
@@ -43,14 +46,15 @@ export function pollInput(dt, st) {
   const has = c.axes.steer && find(l, c.axes.steer);
   if (has) {
     let v = rawAx(l, c.axes.steer); const a = c.axes.steer; v = v >= a.mid ? (v - a.mid) / ((a.right - a.mid) || 1) : -(v - a.mid) / ((a.left - a.mid) || 1); if (a.right < a.left) { const w = rawAx(l, a); v = w <= a.mid ? (a.mid - w) / (a.mid - a.right) : -(w - a.mid) / (a.left - a.mid); }
-    const s = Math.abs(v) < c.dead ? 0 : v; IN.raw = clamp(v, -1, 1); steer = clamp(Math.sign(s) * Math.pow(Math.abs(s), 1 + c.lin) * c.steerSens, -1, 1); IN.src = 'wheel';
-    thr = (axis(l, 'thr') || 0); brk = (axis(l, 'brk') || 0); clu = (axis(l, 'clutch') || 0); IN.pedRaw = { thr, brk, clutch: clu }; thr = Math.pow(thr, c.ped.thr); brk = Math.pow(brk, c.ped.brk);
+    v = clamp(v, -1, 1); IN.raw = c.smo && IN.src === 'wheel' ? lerp(IN.raw || 0, v, 1 - Math.exp(-dt / (c.smo * .16))) : v; const av = Math.abs(IN.raw), s = av < c.dead ? 0 : (av - c.dead) / (1 - c.dead); const lim = lerp(1, lerp(1, .2, c.spd), Math.pow(sat(Math.abs(st.v) / 24), .75)); steer = clamp(Math.sign(IN.raw) * Math.pow(s, 1 + c.lin) * c.steerSens, -1, 1) * lim; IN.src = 'wheel';
+    thr = ped(l, 'thr', dt); brk = ped(l, 'brk', dt); clu = ped(l, 'clutch', dt); IN.pedRaw = { thr, brk, clutch: clu }; thr = Math.pow(thr, c.ped.thr); brk = Math.pow(brk, c.ped.brk);
   }
   for (const k in c.btn) { const b = c.btn[k]; if (!b) continue; const p = find(l, b); if (p && (b.kind === 'h' ? Math.abs(p.axes[b.i] - b.v) < .08 : p.buttons[b.i] && p.buttons[b.i].pressed)) now[k] = 1; }
+  if (has && has.mapping === 'standard' && !Object.keys(c.btn).length) for (const k in STD) if (has.buttons[STD[k]] && has.buttons[STD[k]].pressed && !Object.values(c.axes).some(a => a.kind === 'b' && a.i === STD[k])) now[k] = 1;
   if (!has) { // 標準ゲームパッド
     const p = l.find(p => p.mapping === 'standard'); if (p) { const x = p.axes[0], ax = Math.abs(x) < .1 ? 0 : (x - Math.sign(x) * .1) / .9; const g = Math.sign(ax) * Math.pow(Math.abs(ax), 1.8), t = p.buttons[7].value, b = p.buttons[6].value; if (ax || t > .02 || b > .02 || p.buttons.some(q => q.pressed)) IN.src = 'pad'; if (IN.src === 'pad') { const sp = Math.abs(st.v), mx = lerp(1, .16, sat(sp / 24)), tg = g * mx; steer = IN.steer + clamp(tg - IN.steer, -dt * 1.5, dt * 1.5); thr = t; brk = b; } if (Math.abs(p.axes[2]) > .15 || Math.abs(p.axes[3]) > .15) { IN.look.x = -p.axes[2] * 1.7; IN.look.y = -p.axes[3] * .5; IN.look.t = 0; IN.look.pad = 1; } else if (IN.look.pad) { IN.look.pad = 0; IN.look.x = IN.look.y = 0; } for (const k in STD) if (p.buttons[STD[k]] && p.buttons[STD[k]].pressed) now[k] = 1; }
   }
-  for (const k in now) if (!btnState[k]) { IN.press.add(k); IN.held[k] = 1; } for (const k in btnState) if (!now[k]) delete IN.held[k]; for (const k in btnState) delete btnState[k]; Object.assign(btnState, now);
+  for (const k in now) if (!btnState[k]) { IN.hit[k] = performance.now(); IN.press.add(k); IN.held[k] = 1; } for (const k in btnState) if (!now[k]) delete IN.held[k]; for (const k in btnState) delete btnState[k]; Object.assign(btnState, now);
   // キーボード・タッチ
   const K = IN.keys, kl = K.KeyA || K.ArrowLeft, kr = K.KeyD || K.ArrowRight, ku = K.KeyW || K.ArrowUp, kd = K.KeyS || K.ArrowDown; if ((kl || kr || ku || kd) && !has) IN.src = 'key';
   if (IN.touch.on && !has) { IN.src = 'touch'; }
