@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-30",
   "note": "controls: keyboard/mouse/touch。全作がスマホ縦画面とPC横画面に対応。artifact は現在オーナーのみ閲覧可。",
   "categories": [
     {
@@ -546,6 +546,29 @@
       "related": [
         "yotaka"
       ]
+    },
+    {
+      "folder": "wadachi",
+      "title": "轍 WADACHI",
+      "title_ja": "轍",
+      "title_en": "WADACHI",
+      "description": "島の街道をトレーラーで走り、荷を届けて運送会社を育てる3D運転ゲーム。ハンコン対応（重め・約1MB）",
+      "controls": [
+        "keyboard",
+        "mouse",
+        "touch",
+        "gamepad",
+        "wheel"
+      ],
+      "entry": "games/wadachi/index.html",
+      "artifact": "https://claude.ai/artifact/MuJYGXnYsqSsUD6qeid9kW",
+      "kind": "pursuit",
+      "category": "pursuit",
+      "order": 28,
+      "updated": "2026-12-30",
+      "size_bytes": 1027897,
+      "thumb": "games/wadachi/thumb.png",
+      "related": []
     }
   ]
 }

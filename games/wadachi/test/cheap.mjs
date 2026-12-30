@@ -1,0 +1,19 @@
+// 180度の安いハンコン。MODE=comb(ペダル1軸) dig(オン・オフ式) xin(標準ゲームパッドとして認識)。信号に震えを足す
+import {chromium} from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const M=process.env.MODE||'comb';const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:1280,height:720}});await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,500)));
+await p.addInitScript(M=>{const g=window.GP={id:M==='xin'?'Xbox 360 Controller (XInput STANDARD GAMEPAD)':'USB Gamepad (Vendor: 0079 Product: 0006)',index:0,connected:true,mapping:M==='xin'?'standard':'',axes:[.03,0,0,0],buttons:Array.from({length:M==='xin'?17:12},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[{...g,axes:g.axes.map((v,i)=>i===0?v+(Math.random()-.5)*.02:v),buttons:g.buttons.map(b=>({...b}))}];localStorage.setItem('wadachi_v1',JSON.stringify({v:1,co:'轍運送',opt:{q:0}}));},M);
+await p.goto('file://'+process.cwd()+'/index.html',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>__wd.G.ready);const W=t=>p.waitForTimeout(t);
+const ax=(i,v)=>p.evaluate(([i,v])=>{GP.axes[i]=v},[i,v]);const bt=(i,v)=>p.evaluate(([i,v])=>{GP.buttons[i]={pressed:v>.1,value:v}},[i,v]);
+const ped=async(n,v)=>{if(M==='comb')await ax(1,n==='thr'?-v:v);else if(M==='dig')await bt(n==='thr'?7:6,v?1:0);else await bt(n==='thr'?7:6,v);};
+await p.click('[data-a=wheel]');await p.click('[data-a=wz]');await W(200);const ramp=async(f)=>{for(let k=1;k<=6;k++){await f(k/6);await W(45);}};const scr=()=>p.evaluate(()=>__wd.UI.UI.scr+':'+(document.querySelector('.dlg .sm')?.innerText||''));
+const at=n=>p.waitForFunction(n=>(document.querySelector('.dlg .sm')?.innerText||'').startsWith(n),n,{timeout:9000});await ramp(k=>ax(0,-k));await at('2 /');await ramp(k=>ax(0,-1+2*k));await at('3 /');await ramp(k=>ax(0,1-.95*k));await at('4 /');console.log(M,await scr());
+for(const n of ['thr','brk']){await ramp(k=>ped(n,k));await W(300);await ramp(k=>ped(n,1-k));await at(n==='thr'?'5 /':'6 /');console.log(await scr());}
+await p.click('[data-a=wskip]');await W(200);if(M==='comb')await p.screenshot({path:'shots/c_deg.png'});await p.click('[data-a="deg:180"]');await W(300);
+if(M==='xin')await p.click('[data-a=bend]');else{for(const i of [4,5,2]){await bt(i,1);await W(500);await bt(i,0);await W(300);}await p.click('[data-a=bend]');}await W(300);
+console.log(await p.evaluate(()=>JSON.stringify([Object.entries(__wd.IN.cfg.axes).map(([k,a])=>[k,a.kind,a.i,a.rest,a.full,a.dig]),['deg','lin','spd','smo','dead'].map(k=>__wd.IN.cfg[k])])));
+const lit=()=>p.evaluate(()=>[...document.querySelectorAll('.bl .lit')].map(e=>e.innerText.replace(/\s+/g,' ')).join(' / ')+' | '+document.querySelector('#wnow').textContent);
+await bt(5,1);await W(450);console.log('光:',await lit());await bt(5,0);await W(700);console.log('離:',await lit());await bt(9,1);await W(450);console.log('9:',await lit());await bt(9,0);await ped('brk',1);await ax(0,.5);await W(700);if(M==='comb'){await bt(4,1);await W(200);await p.screenshot({path:'shots/c_lit.png'});await bt(4,0);}console.log('踏:',await lit());await ped('brk',0);await ax(0,.05);await p.keyboard.press('l');await W(60);console.log('L:',await lit());
+await p.evaluate(()=>{const w=__wd;w.UI.UI.hooks.hub();const j=w.J.jobs('shiomi')[0];w.start(w.J.startJob(j,false));});await W(500);await ped('thr',1);await W(2500);const I=()=>p.evaluate(()=>{const I=__wd.IN;return [I.src,I.steer.toFixed(3),I.thr.toFixed(2),I.brk.toFixed(2),__wd.G.T.v.toFixed(1)].join(' ')});console.log('走',await I());
+// 速さごとの切れ
+console.log(await p.evaluate(()=>{const {IN,K}=__wd,o=[];__wd.G.freeze=1;return 'ok'}));await ax(0,1);await W(300);console.log(errs.join('\n')||'no errors');process.exit(0);
