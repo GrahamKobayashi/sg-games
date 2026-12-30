@@ -32,7 +32,7 @@ const refOf = (p, list) => ({ id: p.id, n: list.filter(q => q.id === p.id).index
 export function snapshot() { return pads().map(p => ({ id: p.id, axes: [...p.axes], btn: p.buttons.map(b => b.value) })); }
 /** 割り当て中: 一番大きく動いた軸を探す */
 export function moved(base) { let best = null; const l = pads(); l.forEach((p, k) => { const b = base[k]; if (!b || b.id !== p.id) return; p.axes.forEach((v, i) => { const d = Math.abs(v - (b.axes[i] ?? 0)); if (!best || d > best.d) best = { ...refOf(p, l), i, v, d, kind: 'a' }; }); p.buttons.forEach((q, i) => { const d = Math.abs(q.value - (b.btn[i] || 0)); if (q.value > .02 && q.value < .98 && d > .05 && (!best || d > best.d)) best = { ...refOf(p, l), i, v: q.value, d, kind: 'b' }; }); }); return best; }
-export function pressed(base) { const l = pads(); for (let k = 0; k < l.length; k++) { const p = l[k], b = base[k]; if (!b || b.id !== p.id) continue; for (let i = 0; i < p.buttons.length; i++) if (p.buttons[i].pressed && b.btn[i] < .5) return { ...refOf(p, l), i, kind: 'b' }; for (let i = 0; i < p.axes.length; i++) { const v = p.axes[i], used = Object.values(IN.cfg.axes).some(a => a && a.id === p.id && a.i === i); if (!used && (b.axes[i] ?? 0) !== 0 && Math.abs(b.axes[i]) > 1.01 && Math.abs(v) <= 1.001 && Math.abs(v - b.axes[i]) > .2) return { ...refOf(p, l), i, kind: 'h', v }; } } return null; } // 十字キーは軸に出る機種がある
+export function pressed(base) { const l = pads(); for (let k = 0; k < l.length; k++) { const p = l[k], b = base[k]; if (!b || b.id !== p.id) continue; for (let i = 0; i < p.buttons.length; i++) if (!isOn(p.buttons[i])) b.btn[i] = 0; else if (b.btn[i] <= .5) return { ...refOf(p, l), i, kind: 'b' }; for (let i = 0; i < p.axes.length; i++) { const v = p.axes[i], used = Object.values(IN.cfg.axes).some(a => a && a.id === p.id && a.i === i); if (!used && (b.axes[i] ?? 0) !== 0 && Math.abs(b.axes[i]) > 1.01 && Math.abs(v) <= 1.001 && Math.abs(v - b.axes[i]) > .2) return { ...refOf(p, l), i, kind: 'h', v }; } } return null; } // 十字キーは軸に出る機種がある
 const rawAx = (list, a) => { const p = find(list, a); if (!p) return null; return a.kind === 'b' ? (p.buttons[a.i] ? p.buttons[a.i].value : null) : p.axes[a.i] ?? null; };
 function axis(list, name) { // ペダル 0..1
   const a = IN.cfg.axes[name]; if (!a) return null; const v = rawAx(list, a); if (v === null) return null; const w = IN.awake; if (w[name] === undefined) w[name] = v; if (w[name] !== true) { if (Math.abs(v - w[name]) < .004 && Math.abs(v - a.rest) > .04) return 0; w[name] = true; } // 触るまで 0 を返す機種への対策
@@ -41,16 +41,20 @@ function axis(list, name) { // ペダル 0..1
 const dig = {}, ped = (l, n, dt) => { const v = axis(l, n) || 0, a = IN.cfg.axes[n]; if (!a || !a.dig) return v; const p = dig[n] || 0; return dig[n] = v > p ? Math.min(v, p + dt * (n === 'brk' ? 1.5 : 2)) : Math.max(v, p - dt * 5); }; // オン・オフ式のペダルは踏み込みをなめらかにする
 const btnState = {};
 export const STD = { up: 5, down: 4, park: 1, use: 0, cam: 3, blinkL: 14, blinkR: 15, light: 12, ret: 13, horn: 10, map: 8, pause: 9, engine: 2, lookR: 11 };
+/** ボタンが入っているか。半押しのまま休む機種があるので、値のあるボタンは半分を超えた時だけ入りとみなす */
+export const isOn = b => !!b && (b.value > .5 || b.pressed && b.value === 0);
+/** このボタンの信号がペダルに使われていれば、そのペダル名 */
+export const pedalOf = b => { const a = IN.cfg.axes; return ['thr', 'brk', 'clutch'].find(k => sameBtn(a[k], b)) || null; };
 /** 実際に効く割り当ての一覧（ここだけを正とし、運転と設定画面の両方が使う）。自分で決めたものを優先し、標準ゲームパッドの初期配置は、空いているボタンにだけ残す */
 export function binds(l = pads()) {
-  const c = IN.cfg, o = {}, mine = Object.values(c.btn).filter(Boolean); for (const k in c.btn) if (c.btn[k]) o[k] = { ...c.btn[k] };
+  const c = IN.cfg, o = {}, mine = Object.values(c.btn).filter(Boolean); for (const k in c.btn) if (c.btn[k] && !pedalOf(c.btn[k])) o[k] = { ...c.btn[k] };
   const p = l.find(p => p.mapping === 'standard'), has = c.axes.steer && find(l, c.axes.steer); if (!p || has && (has !== p || mine.length)) return o;
   const n = refOf(p, l).n, busy = mine.concat(Object.values(c.axes)); for (const k in STD) if (!(k in c.btn) && !busy.some(q => q && q.id === p.id && (q.n || 0) === n && q.kind === 'b' && q.i === STD[k])) o[k] = { id: p.id, n, i: STD[k], kind: 'b', def: 1 }; return o;
 }
 export const sameBtn = (a, b) => a && b && a.id === b.id && (a.n || 0) === (b.n || 0) && a.kind === b.kind && a.i === b.i && (a.kind !== 'h' || Math.abs(a.v - b.v) < .08);
-export const isDown = (l, b) => { const p = find(l, b); return !!p && (b.kind === 'h' ? Math.abs(p.axes[b.i] - b.v) < .08 : !!(p.buttons[b.i] && p.buttons[b.i].pressed)); };
+export const isDown = (l, b) => { const p = find(l, b); return !!p && (b.kind === 'h' ? Math.abs(p.axes[b.i] - b.v) < .08 : isOn(p.buttons[b.i])); };
 /** いま物理的に押されているボタンと十字キーを全部返す（割り当ての有無は問わない） */
-export function downNow(l = pads()) { const o = []; for (const p of l) { const f = refOf(p, l); p.buttons.forEach((b, i) => { if (b.pressed) o.push({ ...f, i, kind: 'b' }); }); for (const q of Object.values(IN.cfg.btn)) if (q && q.kind === 'h' && q.id === p.id && (q.n || 0) === f.n && isDown(l, q)) o.push({ ...q }); } return o; }
+export function downNow(l = pads()) { const o = []; for (const p of l) { const f = refOf(p, l); p.buttons.forEach((b, i) => { if (isOn(b)) o.push({ ...f, i, kind: 'b' }); }); for (const q of Object.values(IN.cfg.btn)) if (q && q.kind === 'h' && q.id === p.id && (q.n || 0) === f.n && isDown(l, q)) o.push({ ...q }); } return o; }
 export function pollInput(dt, st) {
   const c = IN.cfg, l = pads(); IN.pads = l; let steer = null, thr = 0, brk = 0, clu = 0; const now = {}; IN.wheelSeen = l.find(p => p.mapping !== 'standard' && (isWheel(p.id) || p.axes.length > 0)) || l.find(p => isWheel(p.id)) || null;
   const has = c.axes.steer && find(l, c.axes.steer);
