@@ -12,7 +12,7 @@ for(const n of ['thr','brk']){await ramp(k=>ped(n,k));await W(300);await ramp(k=
 await p.click('[data-a=wskip]');await W(200);if(M==='comb')await p.screenshot({path:'shots/c_deg.png'});await p.click('[data-a="deg:180"]');await W(300);
 if(M==='xin')await p.click('[data-a=bend]');else{for(const i of [4,5,2]){await bt(i,1);await W(500);await bt(i,0);await W(300);}await p.click('[data-a=bend]');}await W(300);
 console.log(await p.evaluate(()=>JSON.stringify([Object.entries(__wd.IN.cfg.axes).map(([k,a])=>[k,a.kind,a.i,a.rest,a.full,a.dig]),['deg','lin','spd','smo','dead'].map(k=>__wd.IN.cfg[k])])));
-const lit=()=>p.evaluate(()=>[...document.querySelectorAll('.lit')].map(e=>e.innerText.replace(/\s+/g,' ')).join(' / ')+' | '+document.querySelector('#wun').textContent);
+const lit=()=>p.evaluate(()=>[...document.querySelectorAll('.bl .lit')].map(e=>e.innerText.replace(/\s+/g,' ')).join(' / ')+' | '+document.querySelector('#wnow').textContent);
 await bt(5,1);await W(450);console.log('光:',await lit());await bt(5,0);await W(700);console.log('離:',await lit());await bt(9,1);await W(450);console.log('9:',await lit());await bt(9,0);await ped('brk',1);await ax(0,.5);await W(700);if(M==='comb'){await bt(4,1);await W(200);await p.screenshot({path:'shots/c_lit.png'});await bt(4,0);}console.log('踏:',await lit());await ped('brk',0);await ax(0,.05);await p.keyboard.press('l');await W(60);console.log('L:',await lit());
 await p.evaluate(()=>{const w=__wd;w.UI.UI.hooks.hub();const j=w.J.jobs('shiomi')[0];w.start(w.J.startJob(j,false));});await W(500);await ped('thr',1);await W(2500);const I=()=>p.evaluate(()=>{const I=__wd.IN;return [I.src,I.steer.toFixed(3),I.thr.toFixed(2),I.brk.toFixed(2),__wd.G.T.v.toFixed(1)].join(' ')});console.log('走',await I());
 // 速さごとの切れ

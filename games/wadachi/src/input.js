@@ -8,7 +8,7 @@ export const ACT = [ // id, 名前, 既定キー
 ];
 const KEY = 'wadachi_input';
 export const IN = {
-  cfg: { dev: null, axes: {}, btn: {}, deg: 900, lin: 0, dead: .005, spd: 0, smo: 0, steerSens: 1, ped: { thr: 1, brk: 1, clutch: 1 }, clutchOn: false, ffb: .6, ffbInv: false, mouse: false }, steer: 0, thr: 0, brk: 0, clutch: 0, src: 'key', keys: {}, held: {}, press: new Set(), look: { x: 0, y: 0 }, zoom: 1, touch: { on: false, steer: 0, thr: 0, brk: 0 }, pads: [], lastPad: null, wheelSeen: null, vib: 0, listen: null, awake: {}, hit: {},
+  cfg: { dev: null, axes: {}, btn: {}, deg: 900, lin: 0, dead: .005, spd: 0, smo: 0, steerSens: 1, ped: { thr: 1, brk: 1, clutch: 1 }, clutchOn: false, ffb: .6, ffbInv: false, mouse: false }, steer: 0, thr: 0, brk: 0, clutch: 0, src: 'key', keys: {}, held: {}, press: new Set(), look: { x: 0, y: 0 }, zoom: 1, touch: { on: false, steer: 0, thr: 0, brk: 0 }, pads: [], lastPad: null, wheelSeen: null, vib: 0, listen: null, awake: {}, lastKey: null,
 };
 /** 回転角に合わせた切れ方。回転の小さいハンコンほど、中央をゆるく・速いほど切れを抑え・信号のふらつきをならす */
 export function presetFor(deg) { const c = IN.cfg, k = clamp((540 - deg) / 360, 0, 1); c.deg = deg; c.steerSens = 1; c.lin = Math.round(k * 5) / 10; c.spd = Math.round(k * 16) / 20; c.smo = Math.round(k * 8) / 20; c.dead = k > 0 ? .005 + Math.round(k * 5) * .005 : .005; saveInput(); }
@@ -17,7 +17,7 @@ export function saveInput() { try { localStorage.setItem(KEY, JSON.stringify(IN.
 const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
 export function initInput(cv) {
   loadInput(); const keyAct = {}; for (const a of ACT) if (a[2]) keyAct[a[2]] = a[0]; Object.assign(keyAct, { Enter: 'use' });
-  addEventListener('keydown', e => { if (typing(e)) return; if (IN.keys[e.code]) return; IN.keys[e.code] = 1; const a = keyAct[e.code]; if (a) { IN.press.add(a); IN.held[a] = 1; IN.hit[a] = performance.now(); } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Tab'].includes(e.code)) e.preventDefault(); });
+  addEventListener('keydown', e => { if (typing(e)) return; if (IN.keys[e.code]) return; IN.keys[e.code] = 1; const a = keyAct[e.code]; if (a) { IN.press.add(a); IN.held[a] = 1; IN.lastKey = { a, c: e.code, t: performance.now() }; } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Tab'].includes(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => { delete IN.keys[e.code]; const a = keyAct[e.code]; if (a) delete IN.held[a]; }); addEventListener('blur', () => { IN.keys = {}; IN.held = {}; });
   let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; }); addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }); addEventListener('pointercancel', () => drag = null);
   addEventListener('pointermove', e => { IN.mx = e.clientX / innerWidth * 2 - 1; if (drag && e.pointerId === drag.id) { IN.look.x -= (e.clientX - drag.x) * .0042; IN.look.y = clamp(IN.look.y - (e.clientY - drag.y) * .003, -.6, .5); IN.look.t = 0; drag.x = e.clientX; drag.y = e.clientY; } });
@@ -41,6 +41,16 @@ function axis(list, name) { // ペダル 0..1
 const dig = {}, ped = (l, n, dt) => { const v = axis(l, n) || 0, a = IN.cfg.axes[n]; if (!a || !a.dig) return v; const p = dig[n] || 0; return dig[n] = v > p ? Math.min(v, p + dt * (n === 'brk' ? 1.5 : 2)) : Math.max(v, p - dt * 5); }; // オン・オフ式のペダルは踏み込みをなめらかにする
 const btnState = {};
 export const STD = { up: 5, down: 4, park: 1, use: 0, cam: 3, blinkL: 14, blinkR: 15, light: 12, ret: 13, horn: 10, map: 8, pause: 9, engine: 2, lookR: 11 };
+/** 実際に効く割り当ての一覧（ここだけを正とし、運転と設定画面の両方が使う）。自分で決めたものを優先し、標準ゲームパッドの初期配置は、空いているボタンにだけ残す */
+export function binds(l = pads()) {
+  const c = IN.cfg, o = {}, mine = Object.values(c.btn).filter(Boolean); for (const k in c.btn) if (c.btn[k]) o[k] = { ...c.btn[k] };
+  const p = l.find(p => p.mapping === 'standard'), has = c.axes.steer && find(l, c.axes.steer); if (!p || has && (has !== p || mine.length)) return o;
+  const n = refOf(p, l).n, busy = mine.concat(Object.values(c.axes)); for (const k in STD) if (!(k in c.btn) && !busy.some(q => q && q.id === p.id && (q.n || 0) === n && q.kind === 'b' && q.i === STD[k])) o[k] = { id: p.id, n, i: STD[k], kind: 'b', def: 1 }; return o;
+}
+export const sameBtn = (a, b) => a && b && a.id === b.id && (a.n || 0) === (b.n || 0) && a.kind === b.kind && a.i === b.i && (a.kind !== 'h' || Math.abs(a.v - b.v) < .08);
+export const isDown = (l, b) => { const p = find(l, b); return !!p && (b.kind === 'h' ? Math.abs(p.axes[b.i] - b.v) < .08 : !!(p.buttons[b.i] && p.buttons[b.i].pressed)); };
+/** いま物理的に押されているボタンと十字キーを全部返す（割り当ての有無は問わない） */
+export function downNow(l = pads()) { const o = []; for (const p of l) { const f = refOf(p, l); p.buttons.forEach((b, i) => { if (b.pressed) o.push({ ...f, i, kind: 'b' }); }); for (const q of Object.values(IN.cfg.btn)) if (q && q.kind === 'h' && q.id === p.id && (q.n || 0) === f.n && isDown(l, q)) o.push({ ...q }); } return o; }
 export function pollInput(dt, st) {
   const c = IN.cfg, l = pads(); IN.pads = l; let steer = null, thr = 0, brk = 0, clu = 0; const now = {}; IN.wheelSeen = l.find(p => p.mapping !== 'standard' && (isWheel(p.id) || p.axes.length > 0)) || l.find(p => isWheel(p.id)) || null;
   const has = c.axes.steer && find(l, c.axes.steer);
@@ -49,12 +59,11 @@ export function pollInput(dt, st) {
     v = clamp(v, -1, 1); IN.raw = c.smo && IN.src === 'wheel' ? lerp(IN.raw || 0, v, 1 - Math.exp(-dt / (c.smo * .16))) : v; const av = Math.abs(IN.raw), s = av < c.dead ? 0 : (av - c.dead) / (1 - c.dead); const lim = lerp(1, lerp(1, .2, c.spd), Math.pow(sat(Math.abs(st.v) / 24), .75)); steer = clamp(Math.sign(IN.raw) * Math.pow(s, 1 + c.lin) * c.steerSens, -1, 1) * lim; IN.src = 'wheel';
     thr = ped(l, 'thr', dt); brk = ped(l, 'brk', dt); clu = ped(l, 'clutch', dt); IN.pedRaw = { thr, brk, clutch: clu }; thr = Math.pow(thr, c.ped.thr); brk = Math.pow(brk, c.ped.brk);
   }
-  for (const k in c.btn) { const b = c.btn[k]; if (!b) continue; const p = find(l, b); if (p && (b.kind === 'h' ? Math.abs(p.axes[b.i] - b.v) < .08 : p.buttons[b.i] && p.buttons[b.i].pressed)) now[k] = 1; }
-  if (has && has.mapping === 'standard' && !Object.keys(c.btn).length) for (const k in STD) if (has.buttons[STD[k]] && has.buttons[STD[k]].pressed && !Object.values(c.axes).some(a => a.kind === 'b' && a.i === STD[k])) now[k] = 1;
+  const bm = binds(l); for (const k in bm) if (isDown(l, bm[k])) now[k] = 1;
   if (!has) { // 標準ゲームパッド
-    const p = l.find(p => p.mapping === 'standard'); if (p) { const x = p.axes[0], ax = Math.abs(x) < .1 ? 0 : (x - Math.sign(x) * .1) / .9; const g = Math.sign(ax) * Math.pow(Math.abs(ax), 1.8), t = p.buttons[7].value, b = p.buttons[6].value; if (ax || t > .02 || b > .02 || p.buttons.some(q => q.pressed)) IN.src = 'pad'; if (IN.src === 'pad') { const sp = Math.abs(st.v), mx = lerp(1, .16, sat(sp / 24)), tg = g * mx; steer = IN.steer + clamp(tg - IN.steer, -dt * 1.5, dt * 1.5); thr = t; brk = b; } if (Math.abs(p.axes[2]) > .15 || Math.abs(p.axes[3]) > .15) { IN.look.x = -p.axes[2] * 1.7; IN.look.y = -p.axes[3] * .5; IN.look.t = 0; IN.look.pad = 1; } else if (IN.look.pad) { IN.look.pad = 0; IN.look.x = IN.look.y = 0; } for (const k in STD) if (p.buttons[STD[k]] && p.buttons[STD[k]].pressed) now[k] = 1; }
+    const p = l.find(p => p.mapping === 'standard'); if (p) { const x = p.axes[0], ax = Math.abs(x) < .1 ? 0 : (x - Math.sign(x) * .1) / .9; const g = Math.sign(ax) * Math.pow(Math.abs(ax), 1.8), t = p.buttons[7].value, b = p.buttons[6].value; if (ax || t > .02 || b > .02 || p.buttons.some(q => q.pressed)) IN.src = 'pad'; if (IN.src === 'pad') { const sp = Math.abs(st.v), mx = lerp(1, .16, sat(sp / 24)), tg = g * mx; steer = IN.steer + clamp(tg - IN.steer, -dt * 1.5, dt * 1.5); thr = t; brk = b; } if (Math.abs(p.axes[2]) > .15 || Math.abs(p.axes[3]) > .15) { IN.look.x = -p.axes[2] * 1.7; IN.look.y = -p.axes[3] * .5; IN.look.t = 0; IN.look.pad = 1; } else if (IN.look.pad) { IN.look.pad = 0; IN.look.x = IN.look.y = 0; } }
   }
-  for (const k in now) if (!btnState[k]) { IN.hit[k] = performance.now(); IN.press.add(k); IN.held[k] = 1; } for (const k in btnState) if (!now[k]) delete IN.held[k]; for (const k in btnState) delete btnState[k]; Object.assign(btnState, now);
+  for (const k in now) if (!btnState[k]) { IN.press.add(k); IN.held[k] = 1; } for (const k in btnState) if (!now[k]) delete IN.held[k]; for (const k in btnState) delete btnState[k]; Object.assign(btnState, now);
   // キーボード・タッチ
   const K = IN.keys, kl = K.KeyA || K.ArrowLeft, kr = K.KeyD || K.ArrowRight, ku = K.KeyW || K.ArrowUp, kd = K.KeyS || K.ArrowDown; if ((kl || kr || ku || kd) && !has) IN.src = 'key';
   if (IN.touch.on && !has) { IN.src = 'touch'; }
